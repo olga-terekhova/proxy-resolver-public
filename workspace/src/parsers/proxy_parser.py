@@ -1,0 +1,582 @@
+"""
+proxy_parser.py
+
+Parses a newline-separated list of proxy URLs into a sing-box config file.
+Unsupported or malformed links are written to a separate review file.
+
+Supported schemes:
+  vmess://      — base64-encoded JSON blob
+  vless://      — standard URI with query params
+  ss://         — Shadowsocks (plain or base64 userinfo), with optional v2ray-plugin
+  trojan://     — standard URI with query params
+  hysteria://   — Hysteria v1
+  hysteria2://  — Hysteria v2
+  hy2://        — alias for hysteria2://
+
+Usage:
+  python proxy_parser.py links.txt
+  python proxy_parser.py links.txt --out config.json --rejected rejected.txt
+"""
+
+import argparse
+import base64
+import binascii
+import json
+import sys
+import urllib.parse
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _b64_decode(data: str) -> str:
+    """Decode a (possibly unpadded) base64 or base64url string to UTF-8."""
+    data = data.strip()
+    # Normalise URL-safe → standard, then add padding
+    data = data.replace("-", "+").replace("_", "/")
+    missing = len(data) % 4
+    if missing:
+        data += "=" * (4 - missing)
+    try:
+        return base64.b64decode(data).decode("utf-8")
+    except (binascii.Error, UnicodeDecodeError) as exc:
+        raise ValueError(f"base64 decode failed: {exc}") from exc
+
+
+def _qparams(query: str) -> dict[str, str]:
+    """Parse a query string into a flat dict (last value wins)."""
+    return dict(urllib.parse.parse_qsl(query.replace("&amp;", "&")))
+
+
+def _strip_brackets(host: str) -> str:
+    """Remove surrounding [ ] from IPv6 addresses."""
+    return host.strip("[]")
+
+
+# ---------------------------------------------------------------------------
+# Per-protocol parsers  (each returns a sing-box outbound dict)
+# ---------------------------------------------------------------------------
+
+def parse_vmess(link: str) -> dict:
+    """
+    vmess://BASE64
+    The base64 payload is a JSON object with keys:
+      ps (tag), add (server), port, id (uuid), scy (security),
+      aid (alterId), net (transport), host, path, tls, sni
+    """
+    if not link.startswith("vmess://"):
+        raise ValueError("not a vmess link")
+
+    raw = _b64_decode(urllib.parse.unquote(link[8:]))
+    info = json.loads(raw)
+
+    server = str(info.get("add", "")).strip()
+    port   = int(str(info.get("port", 443)).strip())
+    uuid   = str(info.get("id",  "")).strip()
+    security = str(info.get("scy", "auto")).strip() or "auto"
+    alter_id = int(str(info.get("aid", 0)).strip() or 0)
+    tag    = str(info.get("ps", "")).strip() or f"vmess-{server}:{port}"
+
+    if not server or not uuid:
+        raise ValueError("missing server or uuid")
+
+    outbound: dict = {
+        "type":        "vmess",
+        "tag":         tag,
+        "server":      server,
+        "server_port": port,
+        "uuid":        uuid,
+        "security":    security,
+        "alter_id":    alter_id,
+    }
+
+    network     = str(info.get("net", "tcp")).strip()
+    host_header = str(info.get("host", "")).strip()
+    path        = str(info.get("path", "/")).strip() or "/"
+
+    if network == "ws":
+        outbound["transport"] = {
+            "type": "ws",
+            "path": path,
+            **({"headers": {"Host": host_header}} if host_header else {}),
+        }
+    elif network == "grpc":
+        outbound["transport"] = {
+            "type":         "grpc",
+            "service_name": str(info.get("path", "")).strip(),
+        }
+    elif network in ("h2", "http"):
+        outbound["transport"] = {"type": "http", "path": path}
+
+    tls_val = str(info.get("tls", "")).strip()
+    if tls_val == "tls":
+        sni = str(info.get("sni", "")).strip() or host_header or server
+        outbound["tls"] = {"enabled": True, "server_name": sni}
+
+    return outbound
+
+
+def parse_vless(link: str) -> dict:
+    """
+    vless://UUID@host:port?security=tls&sni=...&type=ws&path=...#tag
+    """
+    if not link.startswith("vless://"):
+        raise ValueError("not a vless link")
+
+    parsed = urllib.parse.urlparse(urllib.parse.unquote(link.replace("&amp;", "&")))
+    params = _qparams(parsed.query)
+
+    uuid = parsed.username or ""
+    host = _strip_brackets(parsed.hostname or "")
+    port = parsed.port or 443
+    tag  = urllib.parse.unquote(parsed.fragment) or f"vless-{host}:{port}"
+
+    if not uuid or not host:
+        raise ValueError("missing uuid or host")
+
+    outbound: dict = {
+        "type":        "vless",
+        "tag":         tag,
+        "server":      host,
+        "server_port": port,
+        "uuid":        uuid,
+        "packet_encoding": params.get("packetEncoding", "xudp"),
+    }
+
+    if params.get("flow"):
+        outbound["flow"] = "xtls-rprx-vision"
+
+    security = params.get("security", "").lower()
+    if security in ("tls", "reality") or params.get("tls") == "1":
+        tls: dict = {
+            "enabled":     True,
+            "server_name": params.get("sni") or params.get("peer") or host,
+            "insecure":    params.get("allowInsecure") == "1",
+        }
+        if security == "reality" or params.get("pbk"):
+            reality: dict = {
+                "enabled":    True,
+                "public_key": params.get("pbk", ""),
+            }
+            sid = params.get("sid", "")
+            if sid and sid.lower() != "none":
+                reality["short_id"] = sid
+            tls["reality"] = reality
+            tls["utls"] = {
+                "enabled":     True,
+                "fingerprint": params.get("fp", "chrome"),
+            }
+        elif params.get("fp"):
+            tls["utls"] = {
+                "enabled":     True,
+                "fingerprint": params.get("fp"),
+            }
+        outbound["tls"] = tls
+
+    transport_type = params.get("type", "")
+    if transport_type == "ws":
+        ws_path = params.get("path", "/")
+        # Strip early-data suffix  (?ed=NNN)
+        ws_path_clean = ws_path.rsplit("?ed=", 1)[0]
+        transport: dict = {
+            "type": "ws",
+            "path": ws_path_clean,
+        }
+        if params.get("host"):
+            transport["headers"] = {"Host": params["host"]}
+        if "?ed=" in ws_path:
+            transport["early_data_header_name"] = "Sec-WebSocket-Protocol"
+            transport["max_early_data"] = int(ws_path.rsplit("?ed=", 1)[1])
+        outbound["transport"] = transport
+    elif transport_type == "grpc":
+        outbound["transport"] = {
+            "type":         "grpc",
+            "service_name": params.get("serviceName", ""),
+        }
+    elif transport_type in ("http", "h2"):
+        outbound["transport"] = {"type": "http"}
+
+    return outbound
+
+
+def parse_shadowsocks(link: str) -> dict:
+    """
+    Shadowsocks — two wire formats:
+      ss://BASE64(method:password@host:port)#tag        (legacy all-in-one)
+      ss://BASE64(method:password)@host:port?plugin=...#tag  (modern split)
+
+    v2ray-plugin is extracted and placed in the outbound if present.
+    """
+    if not link.startswith("ss://"):
+        raise ValueError("not a shadowsocks link")
+
+    link = urllib.parse.unquote(link.replace("&amp;", "&"))
+    parsed = urllib.parse.urlparse(link)
+    tag    = urllib.parse.unquote(parsed.fragment) or ""
+    params = _qparams(parsed.query)
+
+    if "@" in parsed.netloc:
+        # Modern format: ss://USERINFO@host:port
+        userinfo, hostport = parsed.netloc.rsplit("@", 1)
+        # userinfo may be plain "method:password" or base64 of same
+        try:
+            decoded = _b64_decode(userinfo)
+            if ":" in decoded:
+                method, password = decoded.split(":", 1)
+            else:
+                raise ValueError("no colon after b64 decode")
+        except ValueError:
+            # Treat as plain text
+            if ":" in userinfo:
+                method, password = userinfo.split(":", 1)
+            else:
+                raise ValueError("cannot parse Shadowsocks userinfo")
+
+        host, port_str = hostport.rsplit(":", 1)
+        port = int(port_str)
+
+    else:
+        # Legacy format: ss://BASE64(method:password@host:port)
+        decoded = _b64_decode(parsed.netloc)
+        userinfo, hostport = decoded.split("@", 1)
+        method, password = userinfo.split(":", 1)
+        host, port_str   = hostport.rsplit(":", 1)
+        port = int(port_str)
+
+    host = _strip_brackets(host)
+    tag  = tag or f"ss-{host}:{port}"
+
+    # Normalise cipher aliases
+    cipher_map = {
+        "chacha20-poly1305":  "chacha20-ietf-poly1305",
+        "xchacha20-poly1305": "xchacha20-ietf-poly1305",
+    }
+    method = cipher_map.get(method, method)
+
+    outbound: dict = {
+        "type":        "shadowsocks",
+        "tag":         tag,
+        "server":      host,
+        "server_port": port,
+        "method":      method,
+        "password":    password,
+    }
+
+    # v2ray-plugin
+    plugin_raw = params.get("plugin", "")
+    if plugin_raw:
+        plugin_parts = urllib.parse.unquote(plugin_raw).split(";")
+        plugin_name  = plugin_parts[0]
+
+        if plugin_name in ("v2ray-plugin", "obfs-local", "simple-obfs"):
+            plugin_opts = {
+                kv.split("=", 1)[0]: kv.split("=", 1)[1]
+                for kv in plugin_parts[1:]
+                if "=" in kv
+            }
+            outbound["plugin"] = plugin_name
+
+            if plugin_name == "v2ray-plugin":
+                # Reconstruct sing-box plugin_opts string
+                mode = plugin_opts.get("mode", "websocket")
+                parts = [f"mode={mode}"]
+                if plugin_opts.get("host"):
+                    parts.append(f"host={plugin_opts['host']}")
+                if plugin_opts.get("path"):
+                    parts.append(f"path={plugin_opts['path']}")
+                if plugin_opts.get("tls") in ("", "1", "true"):
+                    parts.append("tls")
+                outbound["plugin_opts"] = ";".join(parts)
+
+            elif plugin_name in ("obfs-local", "simple-obfs"):
+                parts = [f"obfs={plugin_opts.get('obfs', 'http')}"]
+                if plugin_opts.get("obfs-host"):
+                    parts.append(f"obfs-host={plugin_opts['obfs-host']}")
+                outbound["plugin"] = "obfs-local"
+                outbound["plugin_opts"] = ";".join(parts)
+
+    return outbound
+
+
+def parse_trojan(link: str) -> dict:
+    """
+    trojan://password@host:port?sni=...&type=ws&path=...#tag
+    Trojan always implies TLS.
+    """
+    if not link.startswith("trojan://"):
+        raise ValueError("not a trojan link")
+
+    parsed = urllib.parse.urlparse(urllib.parse.unquote(link.replace("&amp;", "&")))
+    params   = _qparams(parsed.query)
+    password = parsed.username or ""
+    host     = _strip_brackets(parsed.hostname or "")
+    port     = parsed.port or 443
+    tag      = urllib.parse.unquote(parsed.fragment) or f"trojan-{host}:{port}"
+
+    if not password or not host:
+        raise ValueError("missing password or host")
+
+    outbound: dict = {
+        "type":        "trojan",
+        "tag":         tag,
+        "server":      host,
+        "server_port": port,
+        "password":    password,
+        "tls": {
+            "enabled":     True,
+            "server_name": params.get("sni") or params.get("peer") or host,
+            "insecure":    params.get("allowInsecure") == "1",
+        },
+    }
+
+    if params.get("fp"):
+        outbound["tls"]["utls"] = {
+            "enabled":     True,
+            "fingerprint": params["fp"],
+        }
+    if params.get("alpn"):
+        outbound["tls"]["alpn"] = params["alpn"].strip("{}").split(",")
+
+    transport_type = params.get("type", "tcp")
+    if transport_type == "ws":
+        outbound["transport"] = {
+            "type": "ws",
+            "path": params.get("path", "/"),
+            **({"headers": {"Host": params["host"]}} if params.get("host") else {}),
+        }
+    elif transport_type == "grpc":
+        outbound["transport"] = {
+            "type":         "grpc",
+            "service_name": params.get("serviceName", params.get("path", "")),
+        }
+
+    return outbound
+
+
+def parse_hysteria(link: str) -> dict:
+    """
+    hysteria://host:port?auth=password&peer=sni&upmbps=X&downmbps=Y&obfs=...#tag
+    """
+    if not link.startswith("hysteria://"):
+        raise ValueError("not a hysteria link")
+
+    link   = urllib.parse.unquote(link.replace("&amp;", "&"))
+    parsed = urllib.parse.urlparse(link)
+    params = _qparams(parsed.query)
+
+    host = _strip_brackets(parsed.hostname or "")
+    port = parsed.port
+    tag  = urllib.parse.unquote(parsed.fragment) or f"hysteria-{host}:{port}"
+
+    if not host or not port:
+        raise ValueError("missing host or port")
+
+    outbound: dict = {
+        "type":        "hysteria",
+        "tag":         tag,
+        "server":      host,
+        "server_port": port,
+        "auth_str":    params.get("auth", ""),
+        "tls": {
+            "enabled":     True,
+            "server_name": params.get("peer") or params.get("sni") or host,
+            "insecure":    params.get("insecure") == "1" or params.get("allowInsecure") == "1",
+        },
+    }
+
+    if params.get("alpn"):
+        outbound["tls"]["alpn"] = params["alpn"].strip("{}").split(",")
+
+    if params.get("upmbps"):
+        outbound["up_mbps"]   = int(params["upmbps"])
+    if params.get("downmbps"):
+        outbound["down_mbps"] = int(params["downmbps"])
+
+    obfs = params.get("obfs", "")
+    if obfs and obfs != "none":
+        outbound["obfs"] = obfs
+
+    return outbound
+
+
+def parse_hysteria2(link: str) -> dict:
+    """
+    hy2://password@host:port?sni=...&insecure=1&obfs=salamander&obfs-password=...#tag
+    Also handles hysteria2:// prefix.
+    """
+    if not (link.startswith("hy2://") or link.startswith("hysteria2://")):
+        raise ValueError("not a hysteria2 link")
+
+    link   = urllib.parse.unquote(link.replace("&amp;", "&"))
+    parsed = urllib.parse.urlparse(link)
+    params = _qparams(parsed.query)
+
+    password = parsed.username or ""
+    host     = _strip_brackets(parsed.hostname or "")
+    port     = parsed.port or 443
+    tag      = urllib.parse.unquote(parsed.fragment) or f"hy2-{host}:{port}"
+
+    if not host:
+        raise ValueError("missing host")
+
+    tls: dict = {
+        "enabled": True,
+        "insecure": (
+            params.get("insecure") in ("1", "true")
+            or params.get("allowInsecure") == "1"
+        ),
+    }
+    sni = params.get("sni") or params.get("peer")
+    if sni and sni.lower() != "none":
+        tls["server_name"] = sni
+    else:
+        tls["insecure"] = True  # no SNI → must allow insecure
+
+    alpn = params.get("alpn", "h3")
+    tls["alpn"] = alpn.strip("{}").split(",")
+
+    outbound: dict = {
+        "type":        "hysteria2",
+        "tag":         tag,
+        "server":      host,
+        "server_port": port,
+        "password":    password,
+        "tls":         tls,
+    }
+
+    obfs_type = params.get("obfs", "")
+    if obfs_type and obfs_type != "none":
+        outbound["obfs"] = {
+            "type":     obfs_type,
+            "password": params.get("obfs-password", ""),
+        }
+
+    return outbound
+
+
+
+
+# ---------------------------------------------------------------------------
+# Dispatcher
+# ---------------------------------------------------------------------------
+
+#: Maps URL scheme prefix → parser function
+_PARSERS = {
+    "vmess://":     parse_vmess,
+    "vless://":     parse_vless,
+    "ss://":        parse_shadowsocks,
+    "trojan://":    parse_trojan,
+    "hysteria://":  parse_hysteria,
+    "hysteria2://": parse_hysteria2,
+    "hy2://":       parse_hysteria2,
+}
+
+
+def parse_link(link: str) -> dict:
+    """
+    Dispatch a single proxy URI to the correct parser.
+    Raises ValueError for unknown schemes or malformed links.
+    """
+    link = link.strip()
+    for prefix, parser in _PARSERS.items():
+        if link.startswith(prefix):
+            return parser(link)
+    raise ValueError(f"unsupported scheme: {link[:30]!r}")
+
+
+# ---------------------------------------------------------------------------
+# Config builder
+# ---------------------------------------------------------------------------
+
+def deduplicate_tags(outbounds: list[dict]) -> None:
+    """Ensure all outbound tags are unique. Modifies the list in place.
+    Duplicates get a suffix: 'tag', 'tag (2)', 'tag (3)', etc.
+    """
+    seen: dict[str, int] = {}
+    for outbound in outbounds:
+        tag = outbound["tag"]
+        if tag not in seen:
+            seen[tag] = 1
+        else:
+            seen[tag] += 1
+            outbound["tag"] = f"{tag} ({seen[tag]})"
+
+def build_config(outbounds: list[dict]) -> dict:
+    """
+    Wrap a list of parsed outbounds in a minimal but valid sing-box config.
+    Adds direct/block outbounds and a catch-all route rule.
+    """
+    deduplicate_tags(outbounds)
+    return {
+        "outbounds": [
+            *outbounds,
+            {"type": "direct", "tag": "direct"},
+            {"type": "block",  "tag": "block"},
+        ],
+        "route": {
+            "final": outbounds[0]["tag"] if outbounds else "direct",
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+@dataclass
+class ParseResult:
+    outbounds:  list[dict]        = field(default_factory=list)
+    rejected:   list[tuple[str, str]] = field(default_factory=list)  # (link, reason)
+
+
+def parse_links(text: str) -> ParseResult:
+    result = ParseResult()
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        try:
+            outbound = parse_link(line)
+            result.outbounds.append(outbound)
+        except (ValueError, KeyError, json.JSONDecodeError) as exc:
+            result.rejected.append((line, str(exc)))
+    return result
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Parse proxy links into a sing-box config.")
+    ap.add_argument("input",  help="File containing proxy links (one per line), or '-' for stdin")
+    ap.add_argument("--out",      default="config.json",   help="Output sing-box config  (default: config.json)")
+    ap.add_argument("--rejected", default="rejected.txt",  help="Output file for rejected links (default: rejected.txt)")
+    args = ap.parse_args()
+
+    if args.input == "-":
+        text = sys.stdin.read()
+    else:
+        text = Path(args.input).read_text(encoding="utf-8")
+
+    result = parse_links(text)
+
+    # Write sing-box config
+    config = build_config(result.outbounds)
+    Path(args.out).write_text(
+        json.dumps(config, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    print(f"✓  {len(result.outbounds)} outbound(s) written to {args.out}")
+
+    # Write rejected links
+    if result.rejected:
+        lines = [f"{link}\t# {reason}\n" for link, reason in result.rejected]
+        Path(args.rejected).write_text("".join(lines), encoding="utf-8")
+        print(f"⚠  {len(result.rejected)} link(s) could not be parsed → {args.rejected}")
+    else:
+        print("✓  No rejected links.")
+
+
+if __name__ == "__main__":
+    main()

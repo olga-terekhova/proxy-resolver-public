@@ -10,9 +10,9 @@
 # running a sing-box server, not for "sing-box check" tooling. Building here
 # gives us a known, pinned binary without pulling a server-oriented image.
 # =============================================================================
-FROM golang:1.24-bookworm AS singbox-builder
+FROM golang:1.25.7-trixie AS singbox-builder
 
-ARG SINGBOX_VERSION=v1.12.5
+ARG SINGBOX_VERSION=v1.12.22
 
 # Build dependencies for CGO-enabled build (required by some tags)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -21,11 +21,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 RUN go install -v -trimpath \
-    -tags "with_quic,with_grpc,with_dhcp,with_wireguard,with_ech,with_utls,with_reality_server,with_clash_api,with_gvisor" \
+    -tags "with_quic,with_dhcp,with_wireguard,with_utls,with_acme,with_clash_api,with_gvisor,with_tailscale" \
     github.com/sagernet/sing-box/cmd/sing-box@${SINGBOX_VERSION}
 
 # Verify the binary was produced and capture version for inspection
-RUN /root/go/bin/sing-box version
+RUN /go/bin/sing-box version
+
 
 
 # =============================================================================
@@ -46,14 +47,11 @@ RUN /root/go/bin/sing-box version
 # without a pre-compile step during testing. The serenity module cache is kept
 # inside /workspace so it survives bind-mount sessions if desired.
 # =============================================================================
-FROM debian:bookworm-slim AS dev
+
+FROM python:3.12-slim AS dev
 
 # --- System packages ----------------------------------------------------------
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    # Python 3.12 is in Bookworm's default repos
-    python3.12 \
-    python3.12-venv \
-    python3-pip \
     # Convenience tools inside the container
     curl \
     wget \
@@ -70,11 +68,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # network fetch.
 COPY --from=singbox-builder /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
-ENV GOPATH="/root/go"
-ENV GOMODCACHE="/root/go/pkg/mod"
+ENV GOPATH="/go"
+ENV GOMODCACHE="/go/pkg/mod"
 
 # --- sing-box binary ----------------------------------------------------------
-COPY --from=singbox-builder /root/go/bin/sing-box /usr/local/bin/sing-box
+COPY --from=singbox-builder /go/bin/sing-box /usr/local/bin/sing-box
 RUN sing-box version
 
 # --- Python tooling -----------------------------------------------------------
@@ -82,10 +80,10 @@ RUN sing-box version
 # isolation is provided by the container itself).
 # The --break-system-packages flag is required on Debian Bookworm because pip
 # is managed by the system package manager.
-RUN pip install --break-system-packages \
-    pytest==8.3.5 \
-    pytest-cov==6.1.0 \
-    jsonschema==4.23.0
+# RUN pip install \
+#     pytest==8.3.5 \
+#     pytest-cov==6.1.0 \
+#     jsonschema==4.23.0
 
 # --- Working directory --------------------------------------------------------
 # /workspace is the bind-mount point for the host's workspace/ directory.
