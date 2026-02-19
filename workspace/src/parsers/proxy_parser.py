@@ -512,13 +512,36 @@ def build_config(outbounds: list[dict]) -> dict:
     """
     deduplicate_tags(outbounds)
     return {
+        "log": {
+            "level": "info",
+            "timestamp": True,
+        },
+        "dns": {
+            "servers": [
+                {"tag": "remote", "address": "tls://1.1.1.1", "detour": outbounds[0]["tag"] if outbounds else "direct"},
+                {"tag": "local",  "address": "223.5.5.5", "detour": "direct"},
+            ],
+            "rules": [
+                {"outbound": "any", "server": "local"},
+            ],
+            "final": "remote",
+        },
+        "inbounds": [
+            {"type": "socks", "tag": "socks-in", "listen": "127.0.0.1", "listen_port": 2080},
+            {"type": "http",  "tag": "http-in",  "listen": "127.0.0.1", "listen_port": 2081},
+        ],
         "outbounds": [
+            {"type": "selector", "tag": "proxy", "outbounds": [ob["tag"] for ob in outbounds]},
             *outbounds,
             {"type": "direct", "tag": "direct"},
             {"type": "block",  "tag": "block"},
         ],
         "route": {
-            "final": outbounds[0]["tag"] if outbounds else "direct",
+            "rules": [
+                {"protocol": "dns", "outbound": "direct"},
+            ],
+            "final": "proxy",
+            "auto_detect_interface": True,
         },
     }
 

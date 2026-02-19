@@ -1,0 +1,3742 @@
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "remote",
+        "address": "tls://1.1.1.1",
+        "detour": "NL / Shadowsocks"
+      },
+      {
+        "tag": "local",
+        "address": "223.5.5.5",
+        "detour": "direct"
+      }
+    ],
+    "rules": [
+      {
+        "outbound": "any",
+        "server": "local"
+      }
+    ],
+    "final": "remote"
+  },
+  "inbounds": [
+    {
+      "type": "socks",
+      "tag": "socks-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2080
+    },
+    {
+      "type": "http",
+      "tag": "http-in",
+      "listen": "127.0.0.1",
+      "listen_port": 2081
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "proxy",
+      "outbounds": [
+        "NL / Shadowsocks",
+        "NL / Shadowsocks (v2ray)",
+        "NL / Trojan (TLS)",
+        "NL / Trojan (WS+TLS)",
+        "NL / VLESS (WS+TLS, for Xray)",
+        "NL / VMess (WS+TLS, for V2Ray)",
+        "NL / Shadowsocks (2)",
+        "NL / Shadowsocks (v2ray) (2)",
+        "NL / Trojan (TLS) (2)",
+        "NL / Trojan (WS+TLS) (2)",
+        "NL / VLESS (WS+TLS, for Xray) (2)",
+        "NL / VMess (WS+TLS, for V2Ray) (2)",
+        "NL / Shadowsocks (3)",
+        "NL / Shadowsocks (v2ray) (3)",
+        "NL / Trojan (TLS) (3)",
+        "NL / Trojan (WS+TLS) (3)",
+        "NL / VLESS (WS+TLS, for Xray) (3)",
+        "NL / VMess (WS+TLS, for V2Ray) (3)",
+        "US-SLC / Hysteria2",
+        "US-SLC / Shadowsocks",
+        "US-SLC / Shadowsocks (v2ray)",
+        "US-SLC / Trojan (TLS)",
+        "US-SLC / Trojan (WS+TLS)",
+        "US-SLC / VLESS (WS+TLS, for Xray)",
+        "US-SLC / VMess (WS+TLS, for V2Ray)",
+        "BR / Shadowsocks",
+        "BR / Shadowsocks (v2ray)",
+        "BR / Trojan (TLS)",
+        "BR / Trojan (WS+TLS)",
+        "BR / VLESS (WS+TLS, for Xray)",
+        "BR / VMess (WS+TLS, for V2Ray)",
+        "AL / Shadowsocks",
+        "AL / Shadowsocks (v2ray)",
+        "AL / Trojan (TLS)",
+        "AL / Trojan (WS+TLS)",
+        "AL / VLESS (WS+TLS, for Xray)",
+        "AL / VMess (WS+TLS, for V2Ray)",
+        "LT / Shadowsocks",
+        "LT / Shadowsocks (v2ray)",
+        "LT / Trojan (TLS)",
+        "LT / Trojan (WS+TLS)",
+        "LT / VLESS (WS+TLS, for Xray)",
+        "LT / VMess (WS+TLS, for V2Ray)",
+        "BG / Shadowsocks",
+        "BG / Shadowsocks (v2ray)",
+        "BG / Trojan (TLS)",
+        "BG / Trojan (WS+TLS)",
+        "BG / VLESS (WS+TLS, for Xray)",
+        "BG / VMess (WS+TLS, for V2Ray)",
+        "MD / Shadowsocks",
+        "MD / Shadowsocks (v2ray)",
+        "MD / Trojan (TLS)",
+        "MD / Trojan (WS+TLS)",
+        "MD / VLESS (WS+TLS, for Xray)",
+        "MD / VMess (WS+TLS, for V2Ray)",
+        "JP-CN / Shadowsocks",
+        "JP-CN / Shadowsocks (v2ray)",
+        "JP-CN / Trojan (TLS)",
+        "JP-CN / Trojan (WS+TLS)",
+        "JP-CN / VLESS (WS+TLS, for Xray)",
+        "JP-CN / VMess (WS+TLS, for V2Ray)",
+        "JP-CN / Shadowsocks (2)",
+        "JP-CN / Shadowsocks (v2ray) (2)",
+        "JP-CN / Trojan (TLS) (2)",
+        "JP-CN / Trojan (WS+TLS) (2)",
+        "JP-CN / VLESS (WS+TLS, for Xray) (2)",
+        "JP-CN / VMess (WS+TLS, for V2Ray) (2)",
+        "SG-CN / Shadowsocks",
+        "SG-CN / Shadowsocks (v2ray)",
+        "SG-CN / Trojan (TLS)",
+        "SG-CN / Trojan (WS+TLS)",
+        "SG-CN / VLESS (WS+TLS, for Xray)",
+        "SG-CN / VMess (WS+TLS, for V2Ray)",
+        "SE / Shadowsocks",
+        "SE / Shadowsocks (v2ray)",
+        "SE / Trojan (TLS)",
+        "SE / Trojan (WS+TLS)",
+        "SE / VLESS (WS+TLS, for Xray)",
+        "SE / VMess (WS+TLS, for V2Ray)",
+        "US-DAL / Shadowsocks",
+        "US-DAL / Shadowsocks (v2ray)",
+        "US-DAL / Trojan (TLS)",
+        "US-DAL / Trojan (WS+TLS)",
+        "US-DAL / VLESS (WS+TLS, for Xray)",
+        "US-DAL / VMess (WS+TLS, for V2Ray)",
+        "DE / Hysteria2",
+        "DE / Shadowsocks",
+        "DE / Shadowsocks (v2ray)",
+        "DE / Trojan (TLS)",
+        "DE / Trojan (WS+TLS)",
+        "DE / VLESS (WS+TLS, for Xray)",
+        "DE / VMess (WS+TLS, for V2Ray)",
+        "UA / Shadowsocks",
+        "UA / Shadowsocks (v2ray)",
+        "UA / Trojan (TLS)",
+        "UA / Trojan (WS+TLS)",
+        "UA / VLESS (WS+TLS, for Xray)",
+        "UA / VMess (WS+TLS, for V2Ray)",
+        "CH / Hysteria2",
+        "CH / Shadowsocks",
+        "CH / Shadowsocks (v2ray)",
+        "CH / Trojan (TLS)",
+        "CH / Trojan (WS+TLS)",
+        "CH / VLESS (WS+TLS, for Xray)",
+        "CH / VMess (WS+TLS, for V2Ray)",
+        "NO / Hysteria2",
+        "NO / Hysteria2 (2)",
+        "NO / Shadowsocks",
+        "NO / Shadowsocks (v2ray)",
+        "NO / Trojan (TLS)",
+        "NO / Trojan (WS+TLS)",
+        "NO / VLESS (WS+TLS, for Xray)",
+        "NO / VMess (WS+TLS, for V2Ray)",
+        "CA / Shadowsocks",
+        "CA / Shadowsocks (v2ray)",
+        "CA / Trojan (TLS)",
+        "CA / Trojan (WS+TLS)",
+        "CA / VLESS (WS+TLS, for Xray)",
+        "CA / VMess (WS+TLS, for V2Ray)",
+        "KR-CN / Shadowsocks",
+        "KR-CN / Shadowsocks (v2ray)",
+        "KR-CN / Trojan (TLS)",
+        "KR-CN / Trojan (WS+TLS)",
+        "KR-CN / VLESS (WS+TLS, for Xray)",
+        "KR-CN / VMess (WS+TLS, for V2Ray)",
+        "KR-CN / Shadowsocks (2)",
+        "KR-CN / Shadowsocks (v2ray) (2)",
+        "KR-CN / Trojan (TLS) (2)",
+        "KR-CN / Trojan (WS+TLS) (2)",
+        "KR-CN / VLESS (WS+TLS, for Xray) (2)",
+        "KR-CN / VMess (WS+TLS, for V2Ray) (2)",
+        "PL / Hysteria2",
+        "PL / Shadowsocks",
+        "PL / Shadowsocks (v2ray)",
+        "PL / Trojan (TLS)",
+        "PL / Trojan (WS+TLS)",
+        "PL / VLESS (WS+TLS, for Xray)",
+        "PL / VMess (WS+TLS, for V2Ray)",
+        "PL / Shadowsocks (2)",
+        "PL / Shadowsocks (v2ray) (2)",
+        "PL / Trojan (TLS) (2)",
+        "PL / Trojan (WS+TLS) (2)",
+        "PL / VLESS (WS+TLS, for Xray) (2)",
+        "PL / VMess (WS+TLS, for V2Ray) (2)",
+        "PL / Shadowsocks (3)",
+        "PL / Shadowsocks (v2ray) (3)",
+        "PL / Trojan (TLS) (3)",
+        "PL / Trojan (WS+TLS) (3)",
+        "PL / VLESS (WS+TLS, for Xray) (3)",
+        "PL / VMess (WS+TLS, for V2Ray) (3)",
+        "US-NYC / Hysteria2",
+        "US-NYC / Hysteria2 (2)",
+        "US-NYC / Shadowsocks",
+        "US-NYC / Shadowsocks (v2ray)",
+        "US-NYC / Trojan (TLS)",
+        "US-NYC / Trojan (WS+TLS)",
+        "US-NYC / VLESS (WS+TLS, for Xray)",
+        "US-NYC / VMess (WS+TLS, for V2Ray)",
+        "US-NYC / Shadowsocks (2)",
+        "US-NYC / Shadowsocks (v2ray) (2)",
+        "US-NYC / Trojan (TLS) (2)",
+        "US-NYC / Trojan (WS+TLS) (2)",
+        "US-NYC / VLESS (WS+TLS, for Xray) (2)",
+        "US-NYC / VMess (WS+TLS, for V2Ray) (2)",
+        "UK / Shadowsocks",
+        "UK / Shadowsocks (v2ray)",
+        "UK / Trojan (TLS)",
+        "UK / Trojan (WS+TLS)",
+        "UK / VLESS (WS+TLS, for Xray)",
+        "UK / VMess (WS+TLS, for V2Ray)",
+        "UK / Shadowsocks (2)",
+        "UK / Shadowsocks (v2ray) (2)",
+        "UK / Trojan (TLS) (2)",
+        "UK / Trojan (WS+TLS) (2)",
+        "UK / VLESS (WS+TLS, for Xray) (2)",
+        "UK / VMess (WS+TLS, for V2Ray) (2)",
+        "FI / Hysteria2",
+        "FI / Shadowsocks",
+        "FI / Shadowsocks (v2ray)",
+        "FI / Trojan (TLS)",
+        "FI / Trojan (WS+TLS)",
+        "FI / VLESS (WS+TLS, for Xray)",
+        "FI / VMess (WS+TLS, for V2Ray)",
+        "FI / Shadowsocks (2)",
+        "FI / Shadowsocks (v2ray) (2)",
+        "FI / Trojan (TLS) (2)",
+        "FI / Trojan (WS+TLS) (2)",
+        "FI / VLESS (WS+TLS, for Xray) (2)",
+        "FI / VMess (WS+TLS, for V2Ray) (2)",
+        "FI / Shadowsocks (3)",
+        "FI / Shadowsocks (v2ray) (3)",
+        "FI / Trojan (TLS) (3)",
+        "FI / Trojan (WS+TLS) (3)",
+        "FI / VLESS (WS+TLS, for Xray) (3)",
+        "FI / VMess (WS+TLS, for V2Ray) (3)",
+        "FI / Shadowsocks (4)",
+        "FI / Shadowsocks (v2ray) (4)",
+        "FI / Trojan (TLS) (4)",
+        "FI / Trojan (WS+TLS) (4)",
+        "FI / VLESS (WS+TLS, for Xray) (4)",
+        "FI / VMess (WS+TLS, for V2Ray) (4)",
+        "JP / Shadowsocks",
+        "JP / Shadowsocks (v2ray)",
+        "JP / Trojan (TLS)",
+        "JP / Trojan (WS+TLS)",
+        "JP / VLESS (WS+TLS, for Xray)",
+        "JP / VMess (WS+TLS, for V2Ray)",
+        "LV / Shadowsocks",
+        "LV / Shadowsocks (v2ray)",
+        "LV / Trojan (TLS)",
+        "LV / Trojan (WS+TLS)",
+        "LV / VLESS (WS+TLS, for Xray)",
+        "LV / VMess (WS+TLS, for V2Ray)",
+        "US-LV / Shadowsocks",
+        "US-LV / Shadowsocks (v2ray)",
+        "US-LV / Trojan (TLS)",
+        "US-LV / Trojan (WS+TLS)",
+        "US-LV / VLESS (WS+TLS, for Xray)",
+        "US-LV / VMess (WS+TLS, for V2Ray)",
+        "FR / Hysteria2",
+        "FR / Shadowsocks",
+        "FR / Shadowsocks (v2ray)",
+        "FR / Trojan (TLS)",
+        "FR / Trojan (WS+TLS)",
+        "FR / VLESS (WS+TLS, for Xray)",
+        "FR / VMess (WS+TLS, for V2Ray)",
+        "FR / Shadowsocks (2)",
+        "FR / Shadowsocks (v2ray) (2)",
+        "FR / Trojan (TLS) (2)",
+        "FR / Trojan (WS+TLS) (2)",
+        "FR / VLESS (WS+TLS, for Xray) (2)",
+        "FR / VMess (WS+TLS, for V2Ray) (2)"
+      ]
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks",
+      "server": "nl-globalcdn1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks (v2ray)",
+      "server": "nl-globalcdn1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=nl-GlobalCDN1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (TLS)",
+      "server": "nl-globalcdn1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-globalcdn1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (WS+TLS)",
+      "server": "nl-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-globalcdn1.xeovo.org",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "nl-globalcdn1.xeovo.org"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "NL / VLESS (WS+TLS, for Xray)",
+      "server": "nl-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-globalcdn1.xeovo.org",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "nl-globalcdn1.xeovo.org"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "NL / VMess (WS+TLS, for V2Ray)",
+      "server": "nl-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "nl-globalcdn1.xeovo.org"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-globalcdn1.xeovo.org"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks (v2ray) (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=nl-global4.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (TLS) (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global4.xeovo.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (WS+TLS) (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global4.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "nl-global4.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "NL / VLESS (WS+TLS, for Xray) (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global4.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "nl-global4.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "NL / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "nl-global4.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "nl-global4.xeovo.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global4.xeovo.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NL / Shadowsocks (v2ray) (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=nl-global0.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (TLS) (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global0.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "NL / Trojan (WS+TLS) (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global0.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "nl-global0.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "NL / VLESS (WS+TLS, for Xray) (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global0.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "nl-global0.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "NL / VMess (WS+TLS, for V2Ray) (3)",
+      "server": "nl-global0.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "nl-global0.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "nl-global0.xeovo.net"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "US-SLC / Hysteria2",
+      "server": "192.166.82.244",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "us-slc-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-SLC / Shadowsocks",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-SLC / Shadowsocks (v2ray)",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=us-slc-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "US-SLC / Trojan (TLS)",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-slc-global1.xeovo.eu",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "US-SLC / Trojan (WS+TLS)",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-slc-global1.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "us-slc-global1.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "US-SLC / VLESS (WS+TLS, for Xray)",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-slc-global1.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "us-slc-global1.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "US-SLC / VMess (WS+TLS, for V2Ray)",
+      "server": "us-slc-global1.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "us-slc-global1.xeovo.eu"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "us-slc-global1.xeovo.eu"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "BR / Shadowsocks",
+      "server": "br-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "BR / Shadowsocks (v2ray)",
+      "server": "br-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=br-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "BR / Trojan (TLS)",
+      "server": "br-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "br-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "BR / Trojan (WS+TLS)",
+      "server": "br-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "br-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "br-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "BR / VLESS (WS+TLS, for Xray)",
+      "server": "br-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "br-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "br-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "BR / VMess (WS+TLS, for V2Ray)",
+      "server": "br-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "br-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "br-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "AL / Shadowsocks",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "AL / Shadowsocks (v2ray)",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=al-global0.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "AL / Trojan (TLS)",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "al-global0.xeovo.eu",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "AL / Trojan (WS+TLS)",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "al-global0.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "al-global0.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "AL / VLESS (WS+TLS, for Xray)",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "al-global0.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "al-global0.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "AL / VMess (WS+TLS, for V2Ray)",
+      "server": "al-global0.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "al-global0.xeovo.eu"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "al-global0.xeovo.eu"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "LT / Shadowsocks",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "LT / Shadowsocks (v2ray)",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=lt-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "LT / Trojan (TLS)",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "lt-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "LT / Trojan (WS+TLS)",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "lt-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "lt-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "LT / VLESS (WS+TLS, for Xray)",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "lt-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "lt-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "LT / VMess (WS+TLS, for V2Ray)",
+      "server": "lt-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "lt-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "lt-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "BG / Shadowsocks",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "BG / Shadowsocks (v2ray)",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=bg-global3.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "BG / Trojan (TLS)",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "bg-global3.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "BG / Trojan (WS+TLS)",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "bg-global3.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "bg-global3.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "BG / VLESS (WS+TLS, for Xray)",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "bg-global3.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "bg-global3.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "BG / VMess (WS+TLS, for V2Ray)",
+      "server": "bg-global3.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "bg-global3.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "bg-global3.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "MD / Shadowsocks",
+      "server": "md-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "MD / Shadowsocks (v2ray)",
+      "server": "md-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=md-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "MD / Trojan (TLS)",
+      "server": "md-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "md-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "MD / Trojan (WS+TLS)",
+      "server": "md-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "md-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "md-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "MD / VLESS (WS+TLS, for Xray)",
+      "server": "md-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "md-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "md-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "MD / VMess (WS+TLS, for V2Ray)",
+      "server": "md-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "md-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "md-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP-CN / Shadowsocks",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP-CN / Shadowsocks (v2ray)",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=jp-cn-CDN3.custom.li;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "JP-CN / Trojan (TLS)",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn3.custom.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "JP-CN / Trojan (WS+TLS)",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn3.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "jp-cn-cdn3.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "JP-CN / VLESS (WS+TLS, for Xray)",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn3.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "jp-cn-cdn3.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "JP-CN / VMess (WS+TLS, for V2Ray)",
+      "server": "jp-cn-cdn3.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "jp-cn-cdn3.custom.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn3.custom.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP-CN / Shadowsocks (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP-CN / Shadowsocks (v2ray) (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=jp-cn-CDN2.custom.li;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "JP-CN / Trojan (TLS) (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn2.custom.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "JP-CN / Trojan (WS+TLS) (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn2.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "jp-cn-cdn2.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "JP-CN / VLESS (WS+TLS, for Xray) (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn2.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "jp-cn-cdn2.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "JP-CN / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "jp-cn-cdn2.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "jp-cn-cdn2.custom.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-cn-cdn2.custom.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "SG-CN / Shadowsocks",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "SG-CN / Shadowsocks (v2ray)",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=sg-cn-CDN1.custom.li;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "SG-CN / Trojan (TLS)",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg-cn-cdn1.custom.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "SG-CN / Trojan (WS+TLS)",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg-cn-cdn1.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "sg-cn-cdn1.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "SG-CN / VLESS (WS+TLS, for Xray)",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "sg-cn-cdn1.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "sg-cn-cdn1.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "SG-CN / VMess (WS+TLS, for V2Ray)",
+      "server": "sg-cn-cdn1.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "sg-cn-cdn1.custom.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "sg-cn-cdn1.custom.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "SE / Shadowsocks",
+      "server": "se-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "SE / Shadowsocks (v2ray)",
+      "server": "se-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=se-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "SE / Trojan (TLS)",
+      "server": "se-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "se-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "SE / Trojan (WS+TLS)",
+      "server": "se-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "se-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "se-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "SE / VLESS (WS+TLS, for Xray)",
+      "server": "se-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "se-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "se-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "SE / VMess (WS+TLS, for V2Ray)",
+      "server": "se-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "se-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "se-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-DAL / Shadowsocks",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-DAL / Shadowsocks (v2ray)",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=us-dal-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "US-DAL / Trojan (TLS)",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-dal-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "US-DAL / Trojan (WS+TLS)",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-dal-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "us-dal-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "US-DAL / VLESS (WS+TLS, for Xray)",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-dal-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "us-dal-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "US-DAL / VMess (WS+TLS, for V2Ray)",
+      "server": "us-dal-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "us-dal-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "us-dal-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "DE / Hysteria2",
+      "server": "94.249.175.7",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "de-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "DE / Shadowsocks",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "DE / Shadowsocks (v2ray)",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=de-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "DE / Trojan (TLS)",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "de-global2.xeovo.eu",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "DE / Trojan (WS+TLS)",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "de-global2.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "de-global2.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "DE / VLESS (WS+TLS, for Xray)",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "de-global2.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "de-global2.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "DE / VMess (WS+TLS, for V2Ray)",
+      "server": "de-global2.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "de-global2.xeovo.eu"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "de-global2.xeovo.eu"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UA / Shadowsocks",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UA / Shadowsocks (v2ray)",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=ua-GlobalCDN1.xeovo.org;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "UA / Trojan (TLS)",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ua-globalcdn1.xeovo.org",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "UA / Trojan (WS+TLS)",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ua-globalcdn1.xeovo.org",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "ua-globalcdn1.xeovo.org"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "UA / VLESS (WS+TLS, for Xray)",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "ua-globalcdn1.xeovo.org",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "ua-globalcdn1.xeovo.org"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "UA / VMess (WS+TLS, for V2Ray)",
+      "server": "ua-globalcdn1.xeovo.org",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "ua-globalcdn1.xeovo.org"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "ua-globalcdn1.xeovo.org"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "CH / Hysteria2",
+      "server": "104.244.73.188",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "ch-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "CH / Shadowsocks",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "CH / Shadowsocks (v2ray)",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=ch-global5.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "CH / Trojan (TLS)",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ch-global5.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "CH / Trojan (WS+TLS)",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ch-global5.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "ch-global5.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "CH / VLESS (WS+TLS, for Xray)",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "ch-global5.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "ch-global5.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "CH / VMess (WS+TLS, for V2Ray)",
+      "server": "ch-global5.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "ch-global5.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "ch-global5.xeovo.net"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "NO / Hysteria2",
+      "server": "185.181.60.144",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "no-hysteria2.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "NO / Hysteria2 (2)",
+      "server": "185.125.171.218",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "no-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NO / Shadowsocks",
+      "server": "no-global0.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "NO / Shadowsocks (v2ray)",
+      "server": "no-global0.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=no-global0.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "NO / Trojan (TLS)",
+      "server": "no-global0.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "no-global0.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "NO / Trojan (WS+TLS)",
+      "server": "no-global0.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "no-global0.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "no-global0.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "NO / VLESS (WS+TLS, for Xray)",
+      "server": "no-global0.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "no-global0.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "no-global0.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "NO / VMess (WS+TLS, for V2Ray)",
+      "server": "no-global0.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "no-global0.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "no-global0.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "CA / Shadowsocks",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "CA / Shadowsocks (v2ray)",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=ca-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "CA / Trojan (TLS)",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ca-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "CA / Trojan (WS+TLS)",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "ca-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "ca-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "CA / VLESS (WS+TLS, for Xray)",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "ca-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "ca-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "CA / VMess (WS+TLS, for V2Ray)",
+      "server": "ca-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "ca-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "ca-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "KR-CN / Shadowsocks",
+      "server": "kr-cn-cdn2.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "KR-CN / Shadowsocks (v2ray)",
+      "server": "kr-cn-cdn2.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=kr-cn-CDN2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "KR-CN / Trojan (TLS)",
+      "server": "kr-cn-cdn2.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn2.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "KR-CN / Trojan (WS+TLS)",
+      "server": "kr-cn-cdn2.custom.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn2.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "kr-cn-cdn2.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "KR-CN / VLESS (WS+TLS, for Xray)",
+      "server": "kr-cn-cdn2.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn2.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "kr-cn-cdn2.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "KR-CN / VMess (WS+TLS, for V2Ray)",
+      "server": "kr-cn-cdn2.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "kr-cn-cdn2.custom.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn2.custom.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "KR-CN / Shadowsocks (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "KR-CN / Shadowsocks (v2ray) (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=kr-cn-CDN1.custom.li;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "KR-CN / Trojan (TLS) (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn1.custom.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "KR-CN / Trojan (WS+TLS) (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn1.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "kr-cn-cdn1.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "KR-CN / VLESS (WS+TLS, for Xray) (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn1.custom.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "kr-cn-cdn1.custom.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "KR-CN / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "kr-cn-cdn1.custom.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "kr-cn-cdn1.custom.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "kr-cn-cdn1.custom.li"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "PL / Hysteria2",
+      "server": "95.214.55.185",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "pl-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks (v2ray)",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=pl-global3.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (TLS)",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global3.xeovo.eu",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (WS+TLS)",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global3.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "pl-global3.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "PL / VLESS (WS+TLS, for Xray)",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global3.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "pl-global3.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "PL / VMess (WS+TLS, for V2Ray)",
+      "server": "pl-global3.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "pl-global3.xeovo.eu"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global3.xeovo.eu"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks (v2ray) (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=pl-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (TLS) (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global2.xeovo.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (WS+TLS) (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global2.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "pl-global2.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "PL / VLESS (WS+TLS, for Xray) (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global2.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "pl-global2.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "PL / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "pl-global2.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "pl-global2.xeovo.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global2.xeovo.li"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "PL / Shadowsocks (v2ray) (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=pl-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (TLS) (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "PL / Trojan (WS+TLS) (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "pl-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "PL / VLESS (WS+TLS, for Xray) (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "pl-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "PL / VMess (WS+TLS, for V2Ray) (3)",
+      "server": "pl-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "pl-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "pl-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "US-NYC / Hysteria2",
+      "server": "38.135.25.189",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "us-nyc-hysteria2.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "US-NYC / Hysteria2 (2)",
+      "server": "107.172.155.43",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "us-nyc-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-NYC / Shadowsocks",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-NYC / Shadowsocks (v2ray)",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=us-nyc-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "US-NYC / Trojan (TLS)",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global2.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "US-NYC / Trojan (WS+TLS)",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "us-nyc-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "US-NYC / VLESS (WS+TLS, for Xray)",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "us-nyc-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "US-NYC / VMess (WS+TLS, for V2Ray)",
+      "server": "us-nyc-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "us-nyc-global2.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global2.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-NYC / Shadowsocks (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-NYC / Shadowsocks (v2ray) (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=us-nyc-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "US-NYC / Trojan (TLS) (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "US-NYC / Trojan (WS+TLS) (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "us-nyc-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "US-NYC / VLESS (WS+TLS, for Xray) (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "us-nyc-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "US-NYC / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "us-nyc-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "us-nyc-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "us-nyc-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UK / Shadowsocks",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UK / Shadowsocks (v2ray)",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=uk-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "UK / Trojan (TLS)",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global2.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "UK / Trojan (WS+TLS)",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "uk-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "UK / VLESS (WS+TLS, for Xray)",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "uk-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "UK / VMess (WS+TLS, for V2Ray)",
+      "server": "uk-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "uk-global2.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global2.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UK / Shadowsocks (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "UK / Shadowsocks (v2ray) (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=uk-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "UK / Trojan (TLS) (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global1.xeovo.li",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "UK / Trojan (WS+TLS) (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global1.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "uk-global1.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "UK / VLESS (WS+TLS, for Xray) (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global1.xeovo.li",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "uk-global1.xeovo.li"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "UK / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "uk-global1.xeovo.li",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "uk-global1.xeovo.li"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "uk-global1.xeovo.li"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "FI / Hysteria2",
+      "server": "167.17.40.213",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "fi-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (v2ray)",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fi-global4.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (TLS)",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global4.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (WS+TLS)",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global4.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fi-global4.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FI / VLESS (WS+TLS, for Xray)",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global4.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fi-global4.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FI / VMess (WS+TLS, for V2Ray)",
+      "server": "fi-global4.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fi-global4.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global4.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (v2ray) (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fi-global3.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (TLS) (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global3.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (WS+TLS) (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global3.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fi-global3.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FI / VLESS (WS+TLS, for Xray) (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global3.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fi-global3.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FI / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "fi-global3.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fi-global3.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global3.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (v2ray) (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fi-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (TLS) (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global2.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (WS+TLS) (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fi-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FI / VLESS (WS+TLS, for Xray) (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fi-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FI / VMess (WS+TLS, for V2Ray) (3)",
+      "server": "fi-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fi-global2.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global2.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FI / Shadowsocks (v2ray) (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fi-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (TLS) (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FI / Trojan (WS+TLS) (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fi-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FI / VLESS (WS+TLS, for Xray) (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fi-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FI / VMess (WS+TLS, for V2Ray) (4)",
+      "server": "fi-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fi-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fi-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP / Shadowsocks",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "JP / Shadowsocks (v2ray)",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=jp-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "JP / Trojan (TLS)",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-global2.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "JP / Trojan (WS+TLS)",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "jp-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "JP / VLESS (WS+TLS, for Xray)",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-global2.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "jp-global2.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "JP / VMess (WS+TLS, for V2Ray)",
+      "server": "jp-global2.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "jp-global2.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "jp-global2.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "LV / Shadowsocks",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "LV / Shadowsocks (v2ray)",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=lv-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "LV / Trojan (TLS)",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "lv-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "LV / Trojan (WS+TLS)",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "lv-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "lv-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "LV / VLESS (WS+TLS, for Xray)",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "lv-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "lv-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "LV / VMess (WS+TLS, for V2Ray)",
+      "server": "lv-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "lv-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "lv-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-LV / Shadowsocks",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "US-LV / Shadowsocks (v2ray)",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=us-lv-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "US-LV / Trojan (TLS)",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-lv-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "US-LV / Trojan (WS+TLS)",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-lv-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "us-lv-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "US-LV / VLESS (WS+TLS, for Xray)",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "us-lv-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "us-lv-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "US-LV / VMess (WS+TLS, for V2Ray)",
+      "server": "us-lv-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "us-lv-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "us-lv-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "hysteria2",
+      "tag": "FR / Hysteria2",
+      "server": "51.15.143.36",
+      "server_port": 443,
+      "password": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "tls": {
+        "enabled": true,
+        "insecure": false,
+        "server_name": "fr-hysteria1.xeovo.net",
+        "alpn": [
+          "h3"
+        ]
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FR / Shadowsocks",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FR / Shadowsocks (v2ray)",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fr-global2.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FR / Trojan (TLS)",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global2.xeovo.eu",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FR / Trojan (WS+TLS)",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global2.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fr-global2.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FR / VLESS (WS+TLS, for Xray)",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global2.xeovo.eu",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fr-global2.xeovo.eu"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FR / VMess (WS+TLS, for V2Ray)",
+      "server": "fr-global2.xeovo.eu",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fr-global2.xeovo.eu"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global2.xeovo.eu"
+      }
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FR / Shadowsocks (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 9000,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "FR / Shadowsocks (v2ray) (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 9002,
+      "method": "chacha20-ietf-poly1305",
+      "password": "IT00Eb0bd5Df4gueJSUJ12bIy7ho",
+      "plugin": "v2ray-plugin",
+      "plugin_opts": "mode=websocket;host=fr-global1.xeovo.net;path=/"
+    },
+    {
+      "type": "trojan",
+      "tag": "FR / Trojan (TLS) (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 444,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global1.xeovo.net",
+        "insecure": false
+      }
+    },
+    {
+      "type": "trojan",
+      "tag": "FR / Trojan (WS+TLS) (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 443,
+      "password": "4gueJSUJ12bIy7ho",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/colcha",
+        "headers": {
+          "Host": "fr-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "FR / VLESS (WS+TLS, for Xray) (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "packet_encoding": "xudp",
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global1.xeovo.net",
+        "insecure": false
+      },
+      "transport": {
+        "type": "ws",
+        "path": "/potosi",
+        "headers": {
+          "Host": "fr-global1.xeovo.net"
+        }
+      }
+    },
+    {
+      "type": "vmess",
+      "tag": "FR / VMess (WS+TLS, for V2Ray) (2)",
+      "server": "fr-global1.xeovo.net",
+      "server_port": 443,
+      "uuid": "5a060eeb-3051-49d1-befa-9bee05d5c0f8",
+      "security": "none",
+      "alter_id": 0,
+      "transport": {
+        "type": "ws",
+        "path": "/sacaca",
+        "headers": {
+          "Host": "fr-global1.xeovo.net"
+        }
+      },
+      "tls": {
+        "enabled": true,
+        "server_name": "fr-global1.xeovo.net"
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "block",
+      "tag": "block"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "protocol": "dns",
+        "outbound": "direct"
+      }
+    ],
+    "final": "proxy",
+    "auto_detect_interface": true
+  }
+}
