@@ -277,6 +277,7 @@ def parse_shadowsocks(link: str) -> dict:
         plugin_name  = plugin_parts[0]
 
         if plugin_name in ("v2ray-plugin", "obfs-local", "simple-obfs"):
+            plugin_flags = {p for p in plugin_parts[1:] if "=" not in p}
             plugin_opts = {
                 kv.split("=", 1)[0]: kv.split("=", 1)[1]
                 for kv in plugin_parts[1:]
@@ -288,12 +289,14 @@ def parse_shadowsocks(link: str) -> dict:
                 # Reconstruct sing-box plugin_opts string
                 mode = plugin_opts.get("mode", "websocket")
                 parts = [f"mode={mode}"]
+                if "tls" in plugin_flags or plugin_opts.get("tls") in ("", "1", "true"):
+                    parts.append("tls")
                 if plugin_opts.get("host"):
                     parts.append(f"host={plugin_opts['host']}")
                 if plugin_opts.get("path"):
                     parts.append(f"path={plugin_opts['path']}")
-                if plugin_opts.get("tls") in ("", "1", "true"):
-                    parts.append("tls")
+                if plugin_opts.get("mux"):  
+                    parts.append(f"mux={plugin_opts['mux']}")
                 outbound["plugin_opts"] = ";".join(parts)
 
             elif plugin_name in ("obfs-local", "simple-obfs"):
