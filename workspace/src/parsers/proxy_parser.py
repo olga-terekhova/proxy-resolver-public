@@ -110,10 +110,14 @@ def parse_vmess(link: str) -> dict:
             "service_name": str(info.get("path", "")).strip(),
         }
     elif network in ("h2", "http"):
-        outbound["transport"] = {"type": "http", "path": path}
+        outbound["transport"] = {
+            "type": "http",
+            "path": path,
+            **({"host": [host_header]} if host_header else {}),
+        }
 
     tls_val = str(info.get("tls", "")).strip()
-    if tls_val == "tls":
+    if tls_val in ("tls", "xtls"):
         sni = str(info.get("sni", "")).strip() or host_header or server
         outbound["tls"] = {"enabled": True, "server_name": sni}
 
@@ -329,7 +333,7 @@ def parse_trojan(link: str) -> dict:
         "tls": {
             "enabled":     True,
             "server_name": params.get("sni") or params.get("peer") or host,
-            "insecure":    params.get("allowInsecure") == "1",
+            "insecure":    params.get("allowInsecure") == "1" or params.get("insecure") == "1",
         },
     }
 
@@ -455,7 +459,26 @@ def parse_hysteria2(link: str) -> dict:
             "password": params.get("obfs-password", ""),
         }
 
+    up = params.get("up", "")
+    if up:
+        outbound["up_mbps"] = _parse_bandwidth_mbps(up)
+    down = params.get("down", "")
+    if down:
+        outbound["down_mbps"] = _parse_bandwidth_mbps(down)
+
     return outbound
+
+
+def _parse_bandwidth_mbps(value: str) -> int:
+    """
+    Parse a bandwidth string into an integer number of Mbps.
+    Accepts bare integers ("100") or unit-suffixed strings ("100 Mbps", "100mbps").
+    Returns 0 if the value cannot be parsed.
+    """
+    try:
+        return int(value.split()[0])
+    except (ValueError, IndexError):
+        return 0
 
 
 
