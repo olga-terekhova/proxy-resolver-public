@@ -120,7 +120,13 @@ def parse_vmess(link: str) -> dict:
     tls_val = str(info.get("tls", "")).strip()
     if tls_val in ("tls", "xtls"):
         sni = str(info.get("sni", "")).strip() or host_header or server
-        outbound["tls"] = {"enabled": True, "server_name": sni}
+        tls_block: dict = {"enabled": True, "server_name": sni}
+        if network == "ws":
+            tls_block["utls"] = {
+                "enabled":     True,
+                "fingerprint": str(info.get("fp", "")).strip() or "chrome",
+            }
+        outbound["tls"] = tls_block
 
     return outbound
 
@@ -179,6 +185,11 @@ def parse_vless(link: str) -> dict:
             tls["utls"] = {
                 "enabled":     True,
                 "fingerprint": params.get("fp"),
+            }
+        elif params.get("type", "") == "ws":
+            tls["utls"] = {
+                "enabled":     True,
+                "fingerprint": "chrome",
             }
         outbound["tls"] = tls
 
@@ -345,6 +356,11 @@ def parse_trojan(link: str) -> dict:
         outbound["tls"]["utls"] = {
             "enabled":     True,
             "fingerprint": params["fp"],
+        }
+    elif params.get("type", "tcp") == "ws":
+        outbound["tls"]["utls"] = {
+            "enabled":     True,
+            "fingerprint": "chrome",
         }
     if params.get("alpn"):
         outbound["tls"]["alpn"] = params["alpn"].strip("{}").split(",")
