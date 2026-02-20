@@ -102,6 +102,7 @@ def parse_vmess(link: str) -> dict:
         outbound["transport"] = {
             "type": "ws",
             "path": path,
+            "early_data_header_name": "Sec-WebSocket-Protocol",
             **({"headers": {"Host": host_header}} if host_header else {}),
         }
     elif network == "grpc":
@@ -189,11 +190,11 @@ def parse_vless(link: str) -> dict:
         transport: dict = {
             "type": "ws",
             "path": ws_path_clean,
+            "early_data_header_name": "Sec-WebSocket-Protocol",
         }
         if params.get("host"):
             transport["headers"] = {"Host": params["host"]}
         if "?ed=" in ws_path:
-            transport["early_data_header_name"] = "Sec-WebSocket-Protocol"
             transport["max_early_data"] = int(ws_path.rsplit("?ed=", 1)[1])
         outbound["transport"] = transport
     elif transport_type == "grpc":
@@ -350,11 +351,19 @@ def parse_trojan(link: str) -> dict:
 
     transport_type = params.get("type", "tcp")
     if transport_type == "ws":
-        outbound["transport"] = {
+        ws_path = params.get("path", "/")
+        # Strip early-data suffix  (?ed=NNN)
+        ws_path_clean = ws_path.rsplit("?ed=", 1)[0]
+        transport: dict = {
             "type": "ws",
-            "path": params.get("path", "/"),
-            **({"headers": {"Host": params["host"]}} if params.get("host") else {}),
+            "path": ws_path_clean,
+            "early_data_header_name": "Sec-WebSocket-Protocol",
         }
+        if params.get("host"):
+            transport["headers"] = {"Host": params["host"]}
+        if "?ed=" in ws_path:
+            transport["max_early_data"] = int(ws_path.rsplit("?ed=", 1)[1])
+        outbound["transport"] = transport
     elif transport_type == "grpc":
         outbound["transport"] = {
             "type":         "grpc",
