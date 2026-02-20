@@ -80,10 +80,11 @@ RUN sing-box version
 # isolation is provided by the container itself).
 # The --break-system-packages flag is required on Debian Bookworm because pip
 # is managed by the system package manager.
-# RUN pip install \
+RUN pip install \
 #     pytest==8.3.5 \
 #     pytest-cov==6.1.0 \
-#     jsonschema==4.23.0
+    jsonschema \
+    deepdiff
 
 # --- Working directory --------------------------------------------------------
 # /workspace is the bind-mount point for the host's workspace/ directory.
