@@ -457,21 +457,23 @@ def parse_hysteria2(link: str) -> dict:
     if not host:
         raise ValueError("missing host")
 
-    tls: dict = {
-        "enabled": True,
-        "insecure": (
-            params.get("insecure") in ("1", "true")
-            or params.get("allowInsecure") == "1"
-        ),
-    }
+    insecure = (
+        params.get("insecure") in ("1", "true")
+        or params.get("allowInsecure") == "1"
+    )
+    tls: dict = {"enabled": True}
     sni = params.get("sni") or params.get("peer")
     if sni and sni.lower() != "none":
         tls["server_name"] = sni
     else:
-        tls["insecure"] = True  # no SNI → must allow insecure
+        insecure = True  # no SNI → must allow insecure
 
-    alpn = params.get("alpn", "h3")
-    tls["alpn"] = alpn.strip("{}").split(",")
+    if insecure:
+        tls["insecure"] = True
+
+    alpn_raw = params.get("alpn")
+    if alpn_raw:
+        tls["alpn"] = alpn_raw.strip("{}").split(",")
 
     outbound: dict = {
         "type":        "hysteria2",
