@@ -92,6 +92,7 @@ def parse_vmess(link: str) -> dict:
         "uuid":        uuid,
         "security":    security,
         "alter_id":    alter_id,
+        "packet_encoding":  "xudp",
     }
 
     network     = str(info.get("net", "tcp")).strip()
@@ -122,6 +123,7 @@ def parse_vmess(link: str) -> dict:
         sni = str(info.get("sni", "")).strip() or host_header or server
         tls_block: dict = {"enabled": True, "server_name": sni}
         if network == "ws":
+            tls_block["alpn"] = ["http/1.1"]   # WebSocket requires HTTP/1.1
             tls_block["utls"] = {
                 "enabled":     True,
                 "fingerprint": str(info.get("fp", "")).strip() or "chrome",
