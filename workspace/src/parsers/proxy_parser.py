@@ -573,8 +573,23 @@ def build_config(outbounds: list[dict]) -> dict:
         },
         "dns": {
             "servers": [
-                {"tag": "remote", "address": "tls://1.1.1.1", "detour": outbounds[0]["tag"] if outbounds else "direct"},
-                {"tag": "local",  "address": "223.5.5.5", "detour": "direct"},
+                {
+                    "tag": "google",
+                    "type": "tls",
+                    "server": "8.8.8.8",
+                    "detour": "Proxy"
+                },
+                {
+                    "tag": "local",
+                    "type": "https",
+                    "server": "223.5.5.5"
+                },
+                {
+                    "tag": "fakeip",
+                    "type": "fakeip",
+                    "inet4_range": "198.18.0.0/15",
+                    "inet6_range": "fc00::/18"
+                }
             ],
             "rules": [
                 {"outbound": "any", "server": "local"},
@@ -598,6 +613,12 @@ def build_config(outbounds: list[dict]) -> dict:
             "final": "proxy",
             "auto_detect_interface": True,
         },
+        "experimental": {
+            "clash_api": {
+                "external_controller": "0.0.0.0:16756",
+                "external_ui": "webui"
+            }
+        }
     }
 
 
