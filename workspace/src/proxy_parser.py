@@ -21,9 +21,13 @@ Usage:
 import argparse
 import base64
 import binascii
+import copy
+import ipaddress
 import json
+import socket
 import sys
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
@@ -516,6 +520,92 @@ def _parse_bandwidth_mbps(value: str) -> int:
 
 
 # ---------------------------------------------------------------------------
+# IP resolution
+# ---------------------------------------------------------------------------
+
+_RESOLVE_TIMEOUT_S = 5  # seconds per hostname lookup
+
+
+def _is_ip(host: str) -> bool:
+    """Return True if *host* is already a numeric IP address (v4 or v6)."""
+    try:
+        ipaddress.ip_address(host)
+        return True
+    except ValueError:
+        return False
+
+
+def _resolve_hostname(hostname: str) -> list[str]:
+    """
+    Resolve *hostname* to a deduplicated list of IP address strings.
+
+    Uses a thread pool so we can apply a wall-clock timeout (socket.getaddrinfo
+    itself does not support one natively).
+
+    Raises ValueError on NXDOMAIN, timeout, or any other resolution failure.
+    """
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(socket.getaddrinfo, hostname, None)
+        try:
+            results = future.result(timeout=_RESOLVE_TIMEOUT_S)
+        except FuturesTimeoutError:
+            raise ValueError(f"DNS timeout resolving {hostname!r} ({_RESOLVE_TIMEOUT_S}s)")
+        except OSError as exc:
+            raise ValueError(f"DNS resolution failed for {hostname!r}: {exc}") from exc
+
+    # getaddrinfo returns (family, type, proto, canonname, sockaddr) tuples.
+    # sockaddr is (ip, port) for IPv4 and (ip, port, flow, scope) for IPv6.
+    seen: set[str] = set()
+    ips: list[str] = []
+    for _family, _type, _proto, _canon, sockaddr in results:
+        ip = sockaddr[0]
+        if ip not in seen:
+            seen.add(ip)
+            ips.append(ip)
+    if not ips:
+        raise ValueError(f"No addresses returned for {hostname!r}")
+    return ips
+
+
+def resolve_outbound(outbound: dict) -> list[dict]:
+    """
+    Resolve the hostname in *outbound["server"]* and return one copy of the
+    outbound per resolved IP address.
+
+    Rules:
+    - If ``server`` is already an IP, returns ``[outbound]`` unchanged.
+    - If a ``tls`` block exists and ``tls.server_name`` is not already set,
+      it is populated with the original hostname so TLS SNI is correct.
+    - ``plugin_opts`` host= fields (v2ray-plugin / obfs-local) are left
+      untouched — they already carry the correct SNI/Host for the tunnel layer.
+    - Resolution failures raise ValueError so callers can add the URI to rejected.
+
+    Returns a list of outbound dicts (shallow-enough deep copies).
+    """
+    hostname = outbound["server"]
+
+    if _is_ip(hostname):
+        return [outbound]
+
+    ips = _resolve_hostname(hostname)  # raises ValueError on failure
+
+    result: list[dict] = []
+    for ip in ips:
+        ob = copy.deepcopy(outbound)
+        ob["server"] = ip
+        # Preserve hostname for TLS SNI if a tls block exists but server_name
+        # was not explicitly set (or was set to the hostname itself).
+        if "tls" in ob:
+            tls = ob["tls"]
+            if not tls.get("server_name"):
+                tls["server_name"] = hostname
+            # If it was already set (e.g. explicit sni= param), leave it alone.
+        result.append(ob)
+
+    return result
+
+
+# ---------------------------------------------------------------------------
 # Dispatcher
 # ---------------------------------------------------------------------------
 
@@ -632,7 +722,19 @@ class ParseResult:
     rejected:   list[tuple[str, str]] = field(default_factory=list)  # (link, reason)
 
 
-def parse_links(text: str) -> ParseResult:
+def parse_links(text: str, resolve_ips: bool = False) -> ParseResult:
+    """
+    Parse all proxy URIs in *text* into sing-box outbound dicts.
+
+    Parameters
+    ----------
+    text:
+        Newline-separated list of proxy URIs.
+    resolve_ips:
+        When True, resolve each outbound's hostname to IP addresses and
+        produce one outbound per resolved IP.  Resolution failures are
+        treated the same as parse failures: the URI is added to ``rejected``.
+    """
     result = ParseResult()
     for line in text.splitlines():
         line = line.strip()
@@ -640,9 +742,19 @@ def parse_links(text: str) -> ParseResult:
             continue
         try:
             outbound = parse_link(line)
-            result.outbounds.append(outbound)
         except (ValueError, KeyError, json.JSONDecodeError) as exc:
             result.rejected.append((line, str(exc)))
+            continue
+
+        if resolve_ips:
+            try:
+                resolved = resolve_outbound(outbound)
+                result.outbounds.extend(resolved)
+            except ValueError as exc:
+                result.rejected.append((line, str(exc)))
+        else:
+            result.outbounds.append(outbound)
+
     return result
 
 

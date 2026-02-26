@@ -46,6 +46,7 @@ _URLTEST_TOLERANCE = 50   # ms
 def assemble_config(
     outbounds: list[dict],
     template_path: Path | str = _DEFAULT_TEMPLATE,
+    resolve_ips: bool = False,
 ) -> dict:
     """
     Merge a list of parsed proxy outbounds with the static config template.
@@ -58,6 +59,13 @@ def assemble_config(
     template_path:
         Path to config_template.json.  Defaults to the file next to this
         module.
+    resolve_ips:
+        Forwarded to proxy_parser.parse_links().  When True, each proxy
+        hostname is resolved to IP addresses and one outbound is produced per
+        IP before the outbounds list is passed in here.  This parameter is
+        accepted here for documentation symmetry but the actual resolution
+        happens in parse_links(); assemble_config() always receives an already-
+        resolved (or unresolved) outbounds list.
 
     Returns
     -------
@@ -65,6 +73,18 @@ def assemble_config(
     """
     template_path = Path(template_path)
     template: dict = json.loads(template_path.read_text(encoding="utf-8"))
+
+    # When every outbound's server is already a resolved IP address, sing-box
+    # has no hostname to look up for the proxy tunnel connection itself.
+    # However a DNS rule with `"outbound": "any"` can still trigger a lookup
+    # (e.g. as a routing hint derived from tls.server_name).  Replacing it
+    # with an explicit reject suppresses the unnecessary query and log noise.
+    if resolve_ips:
+        dns_rules: list[dict] = template.get("dns", {}).get("rules", [])
+        for i, rule in enumerate(dns_rules):
+            if rule.get("outbound") == "any":
+                dns_rules[i] = {"outbound": "any", "action": "reject"}
+                break
 
     proxy_parser.deduplicate_tags(outbounds)
 
@@ -114,6 +134,16 @@ def main() -> None:
         default="rejected.txt",
         help="Output path for rejected/unparseable links (default: rejected.txt)",
     )
+    ap.add_argument(
+        "--resolve-ips",
+        action="store_true",
+        default=False,
+        help=(
+            "Resolve each proxy hostname to IP addresses and produce one "
+            "outbound per IP.  Resolution failures are treated as parse "
+            "failures and written to --rejected."
+        ),
+    )
     args = ap.parse_args()
 
     # Read proxy link list.
@@ -123,10 +153,13 @@ def main() -> None:
         text = Path(args.input).read_text(encoding="utf-8")
 
     # Parse links.
-    result = proxy_parser.parse_links(text)
+    result = proxy_parser.parse_links(text, resolve_ips=args.resolve_ips)
 
     if not result.outbounds:
         print("No outbounds parsed — the assembled config will have an empty proxy group.")
+
+    if args.resolve_ips:
+        print(f"IP resolution enabled — outbounds expanded per resolved address.")
 
     # Assemble config.
     config = assemble_config(result.outbounds, template_path=args.template)
