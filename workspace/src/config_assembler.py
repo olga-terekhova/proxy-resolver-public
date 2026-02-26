@@ -15,12 +15,24 @@ Outbound structure (Phase 2):
 
 Usage (CLI):
   python config_assembler.py links.txt
+  python config_assembler.py --url https://example.com/proxies.txt
   python config_assembler.py links.txt --template config_template.json \\
       --out config.json --rejected rejected.txt
 
 Programmatic usage:
   from config_assembler import assemble_config
   config = assemble_config(outbounds, template_path="config_template.json")
+
+Lambda usage pattern:
+  import os
+  from link_fetcher import fetch_links
+  from config_assembler import assemble_config
+  import proxy_parser
+
+  url    = os.environ["PROXY_LIST_URL"]
+  text   = fetch_links(url)
+  result = proxy_parser.parse_links(text, resolve_ips=True)
+  config = assemble_config(result.outbounds)
 """
 
 import argparse
@@ -28,8 +40,9 @@ import json
 import sys
 from pathlib import Path
 
-# proxy_parser is expected to live alongside this file (same package / directory).
+# proxy_parser and link_fetcher are expected to live alongside this file.
 import proxy_parser
+from link_fetcher import FetchError, fetch_links
 
 
 # ---------------------------------------------------------------------------
@@ -115,9 +128,16 @@ def main() -> None:
     ap = argparse.ArgumentParser(
         description="Assemble a complete sing-box config from a proxy link list."
     )
-    ap.add_argument(
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument(
         "input",
+        nargs="?",
         help="File containing proxy links (one per line), or '-' for stdin.",
+    )
+    source.add_argument(
+        "--url",
+        default=None,
+        help="HTTP(S) URL to download proxy links from.",
     )
     ap.add_argument(
         "--template",
@@ -146,8 +166,16 @@ def main() -> None:
     )
     args = ap.parse_args()
 
-    # Read proxy link list.
-    if args.input == "-":
+    # Obtain proxy link list — from URL, file, or stdin.
+    if args.url:
+        print(f"Downloading proxy list from {args.url} ...")
+        try:
+            text = fetch_links(args.url)
+        except (FetchError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            sys.exit(1)
+        print(f"Downloaded {len(text)} bytes.")
+    elif args.input == "-":
         text = sys.stdin.read()
     else:
         text = Path(args.input).read_text(encoding="utf-8")
