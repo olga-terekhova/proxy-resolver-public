@@ -1,7 +1,7 @@
 """
 proxy_parser.py
 
-Parses a newline-separated list of proxy URLs into a sing-box config file.
+Parses a newline-separated list of proxy URIs into sing-box outbound dicts.
 Unsupported or malformed links are written to a separate review file.
 
 Supported schemes:
@@ -13,9 +13,17 @@ Supported schemes:
   hysteria2://  — Hysteria v2
   hy2://        — alias for hysteria2://
 
-Usage:
+Programmatic usage:
+  from proxy_parser import parse_links
+  result = parse_links(text, resolve_ips=True)
+  # result.outbounds  — list of sing-box outbound dicts
+  # result.rejected   — list of (link, reason) tuples
+
+CLI usage (outputs a flat JSON array of outbound dicts, not a full config):
   python proxy_parser.py links.txt
-  python proxy_parser.py links.txt --out config.json --rejected rejected.txt
+  python proxy_parser.py links.txt --out outbounds.json --rejected rejected.txt
+
+To assemble a complete, deployable sing-box config, use config_assembler.py.
 """
 
 import argparse
@@ -633,10 +641,6 @@ def parse_link(link: str) -> dict:
     raise ValueError(f"unsupported scheme: {link[:30]!r}")
 
 
-# ---------------------------------------------------------------------------
-# Config builder
-# ---------------------------------------------------------------------------
-
 def deduplicate_tags(outbounds: list[dict]) -> None:
     """Ensure all outbound tags are unique. Modifies the list in place.
     Duplicates get a suffix: 'tag', 'tag (2)', 'tag (3)', etc.
@@ -649,67 +653,6 @@ def deduplicate_tags(outbounds: list[dict]) -> None:
         else:
             seen[tag] += 1
             outbound["tag"] = f"{tag} ({seen[tag]})"
-
-def build_config(outbounds: list[dict]) -> dict:
-    """
-    Wrap a list of parsed outbounds in a minimal but valid sing-box config.
-    Adds direct/block outbounds and a catch-all route rule.
-    """
-    deduplicate_tags(outbounds)
-    return {
-        "log": {
-            "level": "info",
-            "timestamp": True,
-        },
-        "dns": {
-            "servers": [
-                {
-                    "tag": "google",
-                    "type": "tls",
-                    "server": "8.8.8.8",
-                    "detour": "Proxy"
-                },
-                {
-                    "tag": "local",
-                    "type": "https",
-                    "server": "223.5.5.5"
-                },
-                {
-                    "tag": "fakeip",
-                    "type": "fakeip",
-                    "inet4_range": "198.18.0.0/15",
-                    "inet6_range": "fc00::/18"
-                }
-            ],
-            "rules": [
-                {"outbound": "any", "server": "local"},
-            ],
-            "final": "remote",
-        },
-        "inbounds": [
-            {"type": "socks", "tag": "socks-in", "listen": "127.0.0.1", "listen_port": 2080},
-            {"type": "http",  "tag": "http-in",  "listen": "127.0.0.1", "listen_port": 2081},
-        ],
-        "outbounds": [
-            {"type": "selector", "tag": "proxy", "outbounds": [ob["tag"] for ob in outbounds]},
-            *outbounds,
-            {"type": "direct", "tag": "direct"},
-            {"type": "block",  "tag": "block"},
-        ],
-        "route": {
-            "rules": [
-                {"protocol": "dns", "outbound": "direct"},
-            ],
-            "final": "proxy",
-            "auto_detect_interface": True,
-        },
-        "experimental": {
-            "clash_api": {
-                "external_controller": "0.0.0.0:16756",
-                "external_ui": "webui"
-            }
-        }
-    }
 
 
 # ---------------------------------------------------------------------------
@@ -759,10 +702,15 @@ def parse_links(text: str, resolve_ips: bool = False) -> ParseResult:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Parse proxy links into a sing-box config.")
+    ap = argparse.ArgumentParser(
+        description=(
+            "Parse proxy links into a flat JSON array of sing-box outbound dicts. "
+            "To assemble a complete sing-box config, use config_assembler.py."
+        )
+    )
     ap.add_argument("input",  help="File containing proxy links (one per line), or '-' for stdin")
-    ap.add_argument("--out",      default="config.json",   help="Output sing-box config  (default: config.json)")
-    ap.add_argument("--rejected", default="rejected.txt",  help="Output file for rejected links (default: rejected.txt)")
+    ap.add_argument("--out",      default="outbounds.json", help="Output JSON array of outbounds (default: outbounds.json)")
+    ap.add_argument("--rejected", default="rejected.txt",   help="Output file for rejected links (default: rejected.txt)")
     args = ap.parse_args()
 
     if args.input == "-":
@@ -771,11 +719,11 @@ def main() -> None:
         text = Path(args.input).read_text(encoding="utf-8")
 
     result = parse_links(text)
+    deduplicate_tags(result.outbounds)
 
-    # Write sing-box config
-    config = build_config(result.outbounds)
+    # Write flat JSON array of outbound dicts
     Path(args.out).write_text(
-        json.dumps(config, indent=2, ensure_ascii=False),
+        json.dumps(result.outbounds, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
     print(f"✓  {len(result.outbounds)} outbound(s) written to {args.out}")
