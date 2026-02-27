@@ -711,6 +711,16 @@ def main() -> None:
     ap.add_argument("input",  help="File containing proxy links (one per line), or '-' for stdin")
     ap.add_argument("--out",      default="outbounds.json", help="Output JSON array of outbounds (default: outbounds.json)")
     ap.add_argument("--rejected", default="rejected.txt",   help="Output file for rejected links (default: rejected.txt)")
+    ap.add_argument(
+        "--resolve-ips",
+        action="store_true",
+        default=False,
+        help=(
+            "Resolve each proxy hostname to IP addresses and produce one "
+            "outbound per IP.  Resolution failures are treated as parse "
+            "failures and written to --rejected."
+        ),
+    )
     args = ap.parse_args()
 
     if args.input == "-":
@@ -718,7 +728,7 @@ def main() -> None:
     else:
         text = Path(args.input).read_text(encoding="utf-8")
 
-    result = parse_links(text)
+    result = parse_links(text, resolve_ips=args.resolve_ips)
     deduplicate_tags(result.outbounds)
 
     # Write flat JSON array of outbound dicts
