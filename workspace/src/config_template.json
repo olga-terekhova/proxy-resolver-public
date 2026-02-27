@@ -1,8 +1,7 @@
 {
   "log": {
-    "level": "debug",
-    "timestamp": true,
-    "output": "tests/logs/sing-box.log"
+    "level": "info",
+    "timestamp": true
   },
   "dns": {
     "servers": [

@@ -29,116 +29,46 @@ services:
     pull_policy: build
     volumes:
       - ./workspace:/workspace
-      - ./refs:/refs:ro        # reference repos read-only inside container
-      - go-mod-cache:/go/pkg/mod    # persist Go module cache across runs
-    # working_dir: /workspace
-    # environment:
-    #   PYTHONPATH: "/workspace/src:/workspace/refs/sing-box-subscribe:/workspace/refs/singbox2proxy"
-    #   GOPATH: "/go"
-    #   GOMODCACHE: "/go/pkg/mod"
+      - ./refs:/refs:ro        
+      #- go-mod-cache:/go/pkg/mod    
     stdin_open: true
     tty: true
     command: bash
 
   # ---------------------------------------------------------------------------
-  # test — run the full pytest suite (Layers 1–4)
+  # lambda — local Lambda runtime emulator (AWS Lambda RIE)
   #
-  # Non-interactive; exits with pytest's return code so it can be used in
-  # scripts or CI. Serenity diff tests (Layer 4) are included by default
-  # because Go is available in this image.
+  # Simulates the AWS Lambda Python 3.12 runtime locally using the official
+  # Amazon base image. Runs the proxy config assembly pipeline on demand:
+  #   fetch_links -> parse_links -> assemble_config
   #
-  #   docker compose run --rm test
-  #   docker compose run --rm test pytest tests/test_parsers.py -v
+  # Required environment variables (set in a .env file, never commit values):
+  #   PROXY_LIST_URL   HTTP(S) URL of the newline-separated proxy link list.
+  #
+  # Optional environment variables:
+  #   RESOLVE_IPS      Resolve proxy hostnames to IPs before assembling.
+  #                    Defaults to true.
+  #
+  # Start the emulator (add --build if source files or Dockerfile changed):
+  #   docker compose up lambda
+  #   docker compose up lambda --build
+  #
+  # Invoke the function (in a separate terminal while the container is running):
+  #   curl -XPOST http://localhost:9000/2015-03-31/functions/function/invocations \
+  #        -H "Content-Type: application/json" \
+  #        -d '{}'
+  #
+  # Stop and remove the container:
+  #   docker compose down
   # ---------------------------------------------------------------------------
-  # test:
-  #   build:
-  #     context: .
-  #     dockerfile: docker-dev-runtime/Dockerfile
-  #     target: dev
-  #   image: proxy-config-converter-dev
-  #   volumes:
-  #     - ./workspace:/workspace
-  #     - ./refs:/workspace/refs:ro
-  #     - go-mod-cache:/root/go/pkg/mod
-  #   working_dir: /workspace
-  #   environment:
-  #     PYTHONPATH: "/workspace/src:/workspace/refs/sing-box-subscribe:/workspace/refs/singbox2proxy"
-  #     GOPATH: "/root/go"
-  #     GOMODCACHE: "/root/go/pkg/mod"
-  #   command: pytest tests/ -v --tb=short
-
-  # ---------------------------------------------------------------------------
-  # test-fast — Layers 1–3 only (no Go required, no serenity shim)
-  #
-  # Runs unit tests + jsonschema + sing-box check, skipping the serenity diff
-  # layer. Useful when iterating quickly on parser logic.
-  #
-  #   docker compose run --rm test-fast
-  # ---------------------------------------------------------------------------
-  # test-fast:
-  #   build:
-  #     context: .
-  #     dockerfile: docker-dev-runtime/Dockerfile
-  #     target: dev
-  #   image: proxy-config-converter-dev
-  #   volumes:
-  #     - ./workspace:/workspace
-  #     - ./refs:/workspace/refs:ro
-  #     - go-mod-cache:/root/go/pkg/mod
-  #   working_dir: /workspace
-  #   environment:
-  #     PYTHONPATH: "/workspace/src:/workspace/refs/sing-box-subscribe:/workspace/refs/singbox2proxy"
-  #   command: pytest tests/ -v --tb=short --ignore=tests/test_serenity_diff.py
-
-  # ---------------------------------------------------------------------------
-  # generate-expected — Phase 2 helper: produce expected_sbs/ and
-  # expected_serenity/ output files from all fixture URIs.
-  #
-  # Run once during Phase 2 setup, then manually reconcile into expected/.
-  #
-  #   docker compose run --rm generate-expected
-  # ---------------------------------------------------------------------------
-  # generate-expected:
-  #   build:
-  #     context: .
-  #     dockerfile: docker-dev-runtime/Dockerfile
-  #     target: dev
-  #   image: proxy-config-converter-dev
-  #   volumes:
-  #     - ./workspace:/workspace
-  #     - ./refs:/workspace/refs:ro
-  #     - go-mod-cache:/root/go/pkg/mod
-  #   working_dir: /workspace
-  #   environment:
-  #     PYTHONPATH: "/workspace/src:/workspace/refs/sing-box-subscribe:/workspace/refs/singbox2proxy"
-  #     GOPATH: "/root/go"
-  #     GOMODCACHE: "/root/go/pkg/mod"
-  #   command: >
-  #     bash -c "
-  #       python3.12 tools/generate_expected_sbs.py vmess vless trojan shadowsocks hysteria2 &&
-  #       bash tools/generate_expected_serenity.sh vmess vless trojan shadowsocks hysteria2
-  #     "
-
-  # ---------------------------------------------------------------------------
-  # singbox-check — standalone sing-box check runner
-  #
-  # Pass a config file path (relative to /workspace) as the command argument.
-  #
-  #   docker compose run --rm singbox-check sing-box check -c tests/sample_config.json
-  # ---------------------------------------------------------------------------
-  # singbox-check:
-  #   build:
-  #     context: .
-  #     dockerfile: docker-dev-runtime/Dockerfile
-  #     target: dev
-  #   image: proxy-config-converter-dev
-  #   volumes:
-  #     - ./workspace:/workspace
-  #   working_dir: /workspace
-  #   entrypoint: sing-box
-  #   command: ["check", "--help"]
-
-volumes:
-  go-mod-cache:
-    # Named volume so Go module downloads persist across `docker compose down`
-    # and are shared between all services that need them.
+  lambda:
+    build:
+      context: .
+      dockerfile: docker-local-lambda/Dockerfile
+    image: lambda-test
+    ports:
+      - "9000:8080"
+    environment:
+      - PROXY_LIST_URL=${PROXY_LIST_URL}
+      - RESOLVE_IPS=${RESOLVE_IPS:-true}
+    container_name: lambda-poc
