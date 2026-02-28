@@ -32,5 +32,11 @@
   "route": {
     "final": "proxy",
     "auto_detect_interface": true
+  },
+  "experimental": {
+    "clash_api": {
+      "external_controller": "0.0.0.0:16756",
+      "external_ui": "webui"
+    }
   }
 }

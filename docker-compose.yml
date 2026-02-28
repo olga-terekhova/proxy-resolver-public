@@ -27,6 +27,8 @@ services:
       target: dev
     image: proxy-config-converter-dev
     pull_policy: build
+    ports:
+      - "16756:16756"
     volumes:
       - ./workspace:/workspace
       - ./refs:/refs:ro        
