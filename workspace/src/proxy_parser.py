@@ -532,6 +532,7 @@ def _parse_bandwidth_mbps(value: str) -> int:
 # ---------------------------------------------------------------------------
 
 _RESOLVE_TIMEOUT_S = 5  # seconds per hostname lookup
+_RESOLVE_IPV4_ONLY = True  # when True, discard IPv6 results from getaddrinfo
 
 
 def _is_ip(host: str) -> bool:
@@ -550,10 +551,16 @@ def _resolve_hostname(hostname: str) -> list[str]:
     Uses a thread pool so we can apply a wall-clock timeout (socket.getaddrinfo
     itself does not support one natively).
 
-    Raises ValueError on NXDOMAIN, timeout, or any other resolution failure.
+    When ``_RESOLVE_IPV4_ONLY`` is True (the default), only AF_INET (IPv4)
+    addresses are returned; AF_INET6 results are silently discarded.
+
+    Raises ValueError on NXDOMAIN, timeout, or any other resolution failure,
+    including the case where resolution succeeds but all returned addresses are
+    filtered out by the IPv4-only policy.
     """
+    family = socket.AF_INET if _RESOLVE_IPV4_ONLY else socket.AF_UNSPEC
     with ThreadPoolExecutor(max_workers=1) as pool:
-        future = pool.submit(socket.getaddrinfo, hostname, None)
+        future = pool.submit(socket.getaddrinfo, hostname, None, family)
         try:
             results = future.result(timeout=_RESOLVE_TIMEOUT_S)
         except FuturesTimeoutError:
