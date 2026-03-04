@@ -73,4 +73,9 @@ services:
     environment:
       - PROXY_LIST_URL=${PROXY_LIST_URL}
       - RESOLVE_IPS=${RESOLVE_IPS:-true}
+      - OUTPUT_S3_BUCKET=${OUTPUT_S3_BUCKET:-}
+      - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-}
     container_name: lambda-poc
