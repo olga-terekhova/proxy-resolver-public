@@ -84,7 +84,8 @@ RUN pip install \
 #     pytest==8.3.5 \
 #     pytest-cov==6.1.0 \
     jsonschema \
-    deepdiff
+    deepdiff \
+    boto3
 
 # --- Working directory --------------------------------------------------------
 # /workspace is the bind-mount point for the host's workspace/ directory.
