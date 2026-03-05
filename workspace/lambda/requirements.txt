@@ -1,4 +1,0 @@
-# Lambda Function Dependencies
-# Install these in your Lambda deployment package
-
-requests==2.31.0
