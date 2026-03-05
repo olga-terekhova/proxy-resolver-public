@@ -13,10 +13,18 @@ Required environment variables:
 Optional environment variables:
   RESOLVE_IPS      Set to "true" to resolve proxy hostnames to IPs before
                    assembling the config (one outbound per resolved address).
-  OUTPUT_S3_BUCKET S3 bucket name to upload the assembled config.json to.
-  OUTPUT_S3_KEY    S3 object key (default: "config.json").
+  OUTPUT_S3_BUCKET S3 bucket name to upload the assembled config to.
+  OUTPUT_S3_KEY    S3 object key (default: "config.json.gz").
+
+Response payload:
+  The assembled config is gzip-compressed and returned as a base64-encoded
+  string under the "config_gz_b64" key, keeping the response valid JSON
+  regardless of config size or content.  The S3 object (when OUTPUT_S3_BUCKET
+  is set) is the raw compressed bytes, stored under OUTPUT_S3_KEY.
 """
 
+import base64
+import gzip
 import json
 import logging
 import os
@@ -73,32 +81,47 @@ def handler(event, context):
     # 4. Assemble the complete sing-box config
     # ------------------------------------------------------------------
     config = assemble_config(result.outbounds, resolve_ips=resolve_ips)
-    config_json = json.dumps(config, indent=2, ensure_ascii=False)
+    config_bytes = json.dumps(config, indent=2, ensure_ascii=False).encode("utf-8")
 
-    logger.info("Config assembled successfully (%d bytes).", len(config_json))
+    logger.info("Config assembled successfully (%d bytes).", len(config_bytes))
 
     # ------------------------------------------------------------------
-    # 5. Optionally upload to S3
+    # 5. Compress
+    # ------------------------------------------------------------------
+    config_gz = gzip.compress(config_bytes)
+    config_gz_b64 = base64.b64encode(config_gz).decode("ascii")
+
+    logger.info(
+        "Config compressed: %d bytes -> %d bytes (%.1f%% reduction).",
+        len(config_bytes),
+        len(config_gz),
+        100 * (1 - len(config_gz) / len(config_bytes)),
+    )
+
+    # ------------------------------------------------------------------
+    # 6. Optionally upload to S3
     # ------------------------------------------------------------------
     bucket = os.environ.get("OUTPUT_S3_BUCKET", "").strip()
     if bucket:
         import boto3  # only imported when S3 upload is requested
-        key = os.environ.get("OUTPUT_S3_KEY", "config.json").strip()
+        key = os.environ.get("OUTPUT_S3_KEY", "config.json.gz").strip()
         s3 = boto3.client("s3")
         s3.put_object(
             Bucket=bucket,
             Key=key,
-            Body=config_json.encode("utf-8"),
-            ContentType="application/json",
+            Body=config_gz,
+            ContentType="application/gzip",
         )
         logger.info("Config uploaded to s3://%s/%s", bucket, key)
 
     # ------------------------------------------------------------------
-    # 6. Return result summary
+    # 7. Return result summary
     # ------------------------------------------------------------------
     return {
         "status":          "ok",
         "outbounds_count": len(result.outbounds),
         "rejected_count":  len(result.rejected),
-        "config":          config,       # full config dict in the response
+        # Compressed and base64-encoded so the JSON response stays valid.
+        # Decode: gzip.decompress(base64.b64decode(payload["config_gz_b64"]))
+        "config_gz_b64":   config_gz_b64,
     }
