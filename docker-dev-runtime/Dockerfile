@@ -85,7 +85,8 @@ RUN pip install \
 #     pytest-cov==6.1.0 \
     jsonschema \
     deepdiff \
-    boto3
+    boto3 \
+    requests[socks] 
 
 # --- Working directory --------------------------------------------------------
 # /workspace is the bind-mount point for the host's workspace/ directory.

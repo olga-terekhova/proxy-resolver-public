@@ -52,7 +52,9 @@ services:
       - LAMBDA_FUNCTION_NAME=${LAMBDA_FUNCTION_NAME}
       - OUTPUT_S3_BUCKET=${OUTPUT_S3_BUCKET}
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
-    command: python /workspace/tools/test-aws-consumer.py
+    stdin_open: true
+    tty: true
+    command: bash
   # ---------------------------------------------------------------------------
   # lambda — local Lambda runtime emulator (AWS Lambda RIE)
   #

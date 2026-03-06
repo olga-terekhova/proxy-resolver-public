@@ -7,11 +7,16 @@ Loads config_template.json (all blocks except outbounds), then merges in the
 outbound list produced by proxy_parser.parse_links() to produce a complete,
 deployable sing-box configuration.
 
-Outbound structure (Phase 2):
-  - A single `urltest` group tagged "proxy" wrapping all parsed proxy outbounds
-  - The parsed proxy outbounds themselves
+Outbound structure:
+  - A `selector` group tagged "proxy" (production selector, live traffic)
+  - A `selector` group tagged "proxy-test" (test selector, used by select_proxy.py)
+  - The parsed proxy outbounds themselves (one per resolved IP, all flat)
   - A `direct` outbound
   - A `block` outbound
+
+The two selectors reference the same flat list of proxy outbound tags.
+select_proxy.py sweeps candidates through the test selector (port 2082) and
+promotes the winner to the production selector (port 2080) via the Clash API.
 
 Usage (CLI):
   python config_assembler.py links.txt
@@ -50,10 +55,6 @@ from link_fetcher import FetchError, fetch_links
 # ---------------------------------------------------------------------------
 
 _DEFAULT_TEMPLATE = Path(__file__).with_name("config_template.json")
-
-_URLTEST_INTERVAL  = "10m"
-_URLTEST_URL       = "https://www.gstatic.com/generate_204"
-_URLTEST_TOLERANCE = 50   # ms
 
 
 def assemble_config(
@@ -101,21 +102,41 @@ def assemble_config(
 
     proxy_parser.deduplicate_tags(outbounds)
 
-    # Build the structural outbounds.
-    proxy_group: dict = {
-        "type":      "urltest",
+    proxy_tags = [ob["tag"] for ob in outbounds]
+
+    # Production selector: carries live traffic via socks-in (port 2080).
+    # select_proxy.py promotes the sweep winner here via PUT /proxies/proxy.
+    production_selector: dict = {
+        "type":      "selector",
         "tag":       "proxy",
-        "outbounds": [ob["tag"] for ob in outbounds],
-        "url":       _URLTEST_URL,
-        "interval":  _URLTEST_INTERVAL,
-        "tolerance": _URLTEST_TOLERANCE,
+        "outbounds": proxy_tags,
+        "default":   proxy_tags[0],
     }
+
+    # Test selector: used exclusively by select_proxy.py via socks-test (port
+    # 2082).  Switching this selector has no effect on live traffic.
+    test_selector: dict = {
+        "type":      "selector",
+        "tag":       "proxy-test",
+        "outbounds": proxy_tags,
+        "default":   proxy_tags[0],
+    }
+
     direct: dict = {"type": "direct", "tag": "direct"}
     block:  dict = {"type": "block",  "tag": "block"}
 
     # Assemble the final outbounds list:
-    #   proxy (urltest group) → parsed proxy outbounds → direct → block
-    template["outbounds"] = [proxy_group, *outbounds, direct, block]
+    #   proxy (production selector)
+    #   proxy-test (test selector)
+    #   parsed proxy outbounds (flat, one per resolved IP)
+    #   direct → block
+    template["outbounds"] = [
+        production_selector,
+        test_selector,
+        *outbounds,
+        direct,
+        block,
+    ]
 
     return template
 

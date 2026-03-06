@@ -27,9 +27,18 @@
       "type": "http",
       "listen": "127.0.0.1",
       "listen_port": 2081
+    },
+    {
+      "tag": "socks-test",
+      "type": "socks",
+      "listen": "127.0.0.1",
+      "listen_port": 2082
     }
   ],
   "route": {
+    "rules": [
+      { "inbound": "socks-test", "outbound": "proxy-test" }
+    ],
     "final": "proxy",
     "auto_detect_interface": true
   },
