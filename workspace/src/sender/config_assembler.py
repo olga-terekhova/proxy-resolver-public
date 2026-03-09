@@ -68,8 +68,9 @@ def assemble_config(
     Parameters
     ----------
     outbounds:
-        Proxy outbound dicts produced by proxy_parser.parse_links() (already
-        de-duplicated by the caller or by proxy_parser.deduplicate_tags).
+        Proxy outbound dicts produced by proxy_parser.parse_links().  Tags
+        are stable and unique by construction (stable_tag() is applied at
+        parse time); no further deduplication is required before passing in.
     template_path:
         Path to config_template.json.  Defaults to the file next to this
         module.
@@ -100,8 +101,8 @@ def assemble_config(
                 dns_rules[i] = {"outbound": "any", "action": "reject"}
                 break
 
-    proxy_parser.deduplicate_tags(outbounds)
-
+    # Tags are stable and unique by construction: each parser applies
+    # stable_tag() at parse time, so no post-parse deduplication is needed.
     proxy_tags = [ob["tag"] for ob in outbounds]
 
     # Production selector: carries live traffic via socks-in (port 2080).

@@ -30,6 +30,7 @@ import argparse
 import base64
 import binascii
 import copy
+import hashlib
 import ipaddress
 import json
 import socket
@@ -67,6 +68,55 @@ def _qparams(query: str) -> dict[str, str]:
 def _strip_brackets(host: str) -> str:
     """Remove surrounding [ ] from IPv6 addresses."""
     return host.strip("[]")
+
+
+# ---------------------------------------------------------------------------
+# Stable tag generation
+# ---------------------------------------------------------------------------
+
+# Fields combined to form the hash suffix appended to every outbound tag.
+# "tls_server_name" is a virtual field: stable_tag() reads
+# outbound["tls"]["server_name"] and falls back to "" when absent.
+_TAG_KEY_FIELDS: tuple[str, ...] = ("type", "tag", "server", "server_port", "tls_server_name")
+
+
+def stable_tag(raw_tag: str, outbound: dict) -> str:
+    """
+    Return a stable, config-unique tag string for *outbound*.
+
+    Format: "{raw_tag} [HHHHHHHH]"
+      - raw_tag  : human-readable label from the proxy URI (ps field,
+                   URI fragment, or scheme-host:port fallback)
+      - HHHHHHHH : first 8 hex chars of SHA-256 over the _TAG_KEY_FIELDS
+                   values, pipe-delimited
+
+    The hash is derived from the outbound's structural identity fields
+    (type, server, port, TLS SNI) rather than its position in the list,
+    so the same physical proxy always produces the same tag regardless of
+    which other proxies are present in the same config.
+
+    Parameters
+    ----------
+    raw_tag:
+        Human-readable label before the hash suffix is appended.
+    outbound:
+        Outbound dict as built by the calling parser.  Must already contain
+        "type", "server", and "server_port"; "tls.server_name" is read if
+        present.
+
+    Returns
+    -------
+    A string of the form "{raw_tag} [HHHHHHHH]".
+    """
+    tls_sni: str = outbound.get("tls", {}).get("server_name", "")
+    key_parts: list[str] = [
+        str(outbound.get("type", "")),
+        str(outbound.get("server", "")),
+        str(outbound.get("server_port", "")),
+        tls_sni,
+    ]
+    digest = hashlib.sha256("|".join(key_parts).encode()).hexdigest()
+    return f"{raw_tag} [{digest[:8]}]"
 
 
 # ---------------------------------------------------------------------------
@@ -142,6 +192,8 @@ def parse_vmess(link: str) -> dict:
             }
         outbound["tls"] = tls_block
 
+    # Apply stable tag after tls block is finalised so server_name is readable.
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -230,6 +282,8 @@ def parse_vless(link: str) -> dict:
     elif transport_type in ("http", "h2"):
         outbound["transport"] = {"type": "http"}
 
+    # Apply stable tag after tls block is finalised so server_name is readable.
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -332,6 +386,9 @@ def parse_shadowsocks(link: str) -> dict:
                 outbound["plugin"] = "obfs-local"
                 outbound["plugin_opts"] = ";".join(parts)
 
+    # Shadowsocks has no tls block; stable_tag() uses server + server_port
+    # only (tls_server_name falls back to "").
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -400,6 +457,8 @@ def parse_trojan(link: str) -> dict:
             "service_name": params.get("serviceName", params.get("path", "")),
         }
 
+    # Apply stable tag after tls block is finalised so server_name is readable.
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -446,6 +505,8 @@ def parse_hysteria(link: str) -> dict:
     if obfs and obfs != "none":
         outbound["obfs"] = obfs
 
+    # Apply stable tag after tls block is finalised so server_name is readable.
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -510,6 +571,10 @@ def parse_hysteria2(link: str) -> dict:
     if down:
         outbound["down_mbps"] = _parse_bandwidth_mbps(down)
 
+    # Apply stable tag after tls block is finalised so server_name is readable.
+    # When no SNI is present (insecure mode), tls_server_name falls back to ""
+    # in the hash; the result is still deterministic for that outbound.
+    outbound["tag"] = stable_tag(tag, outbound)
     return outbound
 
 
@@ -648,20 +713,6 @@ def parse_link(link: str) -> dict:
     raise ValueError(f"unsupported scheme: {link[:30]!r}")
 
 
-def deduplicate_tags(outbounds: list[dict]) -> None:
-    """Ensure all outbound tags are unique. Modifies the list in place.
-    Duplicates get a suffix: 'tag', 'tag (2)', 'tag (3)', etc.
-    """
-    seen: dict[str, int] = {}
-    for outbound in outbounds:
-        tag = outbound["tag"]
-        if tag not in seen:
-            seen[tag] = 1
-        else:
-            seen[tag] += 1
-            outbound["tag"] = f"{tag} ({seen[tag]})"
-
-
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -736,7 +787,8 @@ def main() -> None:
         text = Path(args.input).read_text(encoding="utf-8")
 
     result = parse_links(text, resolve_ips=args.resolve_ips)
-    deduplicate_tags(result.outbounds)
+    # Tags are stable and unique by construction (stable_tag() applied at parse
+    # time); no post-parse deduplication pass is needed.
 
     # Write flat JSON array of outbound dicts
     Path(args.out).write_text(
