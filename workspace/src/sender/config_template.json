@@ -30,19 +30,19 @@
     {
       "tag": "main-proxy",
       "type": "socks",
-      "listen": "127.0.0.1",
+      "listen": "0.0.0.0",
       "listen_port": 2080
     },
     {
       "tag": "main-proxy-http",
       "type": "http",
-      "listen": "127.0.0.1",
+      "listen": "0.0.0.0",
       "listen_port": 2081
     },
     {
       "tag": "test-proxy",
       "type": "socks",
-      "listen": "127.0.0.1",
+      "listen": "0.0.0.0",
       "listen_port": 2082
     }
   ],
