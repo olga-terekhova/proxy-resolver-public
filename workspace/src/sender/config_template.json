@@ -6,30 +6,41 @@
   "dns": {
     "servers": [
       {
-        "tag": "google",
+        "tag": "main-google",
         "type": "tls",
         "server": "8.8.8.8",
-        "detour": "proxy"
+        "detour": "main-proxy"
+      },
+      {
+        "tag": "test-google",
+        "type": "tls",
+        "server": "8.8.8.8",
+        "detour": "test-proxy"
       }
     ],
-    "rules": [],
+    "rules": [
+        {
+            "inbound": "test-proxy",
+            "server": "test-google"
+        }
+    ],
     "strategy": "prefer_ipv4"
   },
   "inbounds": [
     {
-      "tag": "socks-in",
+      "tag": "main-proxy",
       "type": "socks",
       "listen": "127.0.0.1",
       "listen_port": 2080
     },
     {
-      "tag": "http-in",
+      "tag": "main-proxy-http",
       "type": "http",
       "listen": "127.0.0.1",
       "listen_port": 2081
     },
     {
-      "tag": "socks-test",
+      "tag": "test-proxy",
       "type": "socks",
       "listen": "127.0.0.1",
       "listen_port": 2082
@@ -37,9 +48,9 @@
   ],
   "route": {
     "rules": [
-      { "inbound": "socks-test", "outbound": "proxy-test" }
+      { "inbound": "test-proxy", "outbound": "test-proxy" }
     ],
-    "final": "proxy",
+    "final": "main-proxy",
     "auto_detect_interface": true
   },
   "experimental": {

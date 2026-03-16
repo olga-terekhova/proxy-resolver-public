@@ -6,14 +6,14 @@ ranks them by the configured probe strategy, promotes the winner to the
 production selector, and writes a structured JSON ranking log.
 
 Sequence per sweep:
-  1. GET /proxies/proxy-test  -> candidate tag list
+  1. GET /proxies/test-proxy  -> candidate tag list
   2. For each tag (serial):
-       PUT /proxies/proxy-test {"name": tag}
+       PUT /proxies/test-proxy {"name": tag}
        probe through SOCKS5 at TEST_SOCKS
        record ProbeResult
   3. Filter failed candidates
   4. Rank survivors by score ascending (lower = better)
-  5. PUT /proxies/proxy {"name": winner}
+  5. PUT /proxies/main-proxy {"name": winner}
   6. Append sweep record to LOG_FILE
 
 Startup behaviour:
@@ -172,22 +172,22 @@ def _clash_put(path: str, body: dict) -> None:
 
 def get_candidates() -> list[str]:
     """Return the full list of proxy tags from the test selector."""
-    data = _clash_get("/proxies/proxy-test")
+    data = _clash_get("/proxies/test-proxy")
     return data["all"]
 
 
 def get_current_production() -> str:
     """Return the tag currently selected in the production selector."""
-    data = _clash_get("/proxies/proxy")
+    data = _clash_get("/proxies/main-proxy")
     return data["now"]
 
 
 def set_test_selector(tag: str) -> None:
-    _clash_put("/proxies/proxy-test", {"name": tag})
+    _clash_put("/proxies/test-proxy", {"name": tag})
 
 
 def set_production_selector(tag: str) -> None:
-    _clash_put("/proxies/proxy", {"name": tag})
+    _clash_put("/proxies/main-proxy", {"name": tag})
 
 
 # ---------------------------------------------------------------------------

@@ -8,8 +8,8 @@ outbound list produced by proxy_parser.parse_links() to produce a complete,
 deployable sing-box configuration.
 
 Outbound structure:
-  - A `selector` group tagged "proxy" (production selector, live traffic)
-  - A `selector` group tagged "proxy-test" (test selector, used by select_proxy.py)
+  - A `selector` group tagged "main-proxy" (production selector, live traffic)
+  - A `selector` group tagged "test-proxy" (test selector, used by select_proxy.py)
   - The parsed proxy outbounds themselves (one per resolved IP, all flat)
   - A `direct` outbound
   - A `block` outbound
@@ -106,10 +106,10 @@ def assemble_config(
     proxy_tags = [ob["tag"] for ob in outbounds]
 
     # Production selector: carries live traffic via socks-in (port 2080).
-    # select_proxy.py promotes the sweep winner here via PUT /proxies/proxy.
+    # select_proxy.py promotes the sweep winner here via PUT /proxies/main-proxy.
     production_selector: dict = {
         "type":      "selector",
-        "tag":       "proxy",
+        "tag":       "main-proxy",
         "outbounds": proxy_tags,
         "default":   proxy_tags[0],
     }
@@ -118,7 +118,7 @@ def assemble_config(
     # 2082).  Switching this selector has no effect on live traffic.
     test_selector: dict = {
         "type":      "selector",
-        "tag":       "proxy-test",
+        "tag":       "test-proxy",
         "outbounds": proxy_tags,
         "default":   proxy_tags[0],
     }
@@ -127,10 +127,10 @@ def assemble_config(
     block:  dict = {"type": "block",  "tag": "block"}
 
     # Assemble the final outbounds list:
-    #   proxy (production selector)
-    #   proxy-test (test selector)
+    #   main-proxy (production selector)
+    #   test-proxy (test selector)
     #   parsed proxy outbounds (flat, one per resolved IP)
-    #   direct → block
+    #   direct -> block
     template["outbounds"] = [
         production_selector,
         test_selector,
