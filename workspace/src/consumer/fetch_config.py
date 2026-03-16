@@ -45,6 +45,14 @@ import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
 
+os.environ.setdefault("PROXY_LIST_URL", "https://mirror.xeovo.xyz/proxy/pw/duOYDPWYXyi1fc7tXqUmXkHkR5XafCep/plain/config/")
+os.environ.setdefault("OUTPUT_S3_BUCKET", "proxy-resolver-test")
+os.environ.setdefault("OUTPUT_S3_KEY", "config.json.gz")
+os.environ.setdefault("AWS_ACCESS_KEY_ID", "")
+os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "")
+os.environ.setdefault("AWS_DEFAULT_REGION", "ca-central-1")
+os.environ.setdefault("LAMBDA_FUNCTION_NAME", "proxy-resolver")
+
 # ---------------------------------------------------------------------------
 # CLI arguments
 # ---------------------------------------------------------------------------
