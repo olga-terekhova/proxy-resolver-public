@@ -60,6 +60,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jq \
     # diff, used by the serenity comparison scripts
     diffutils \
+    tcpdump \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Go toolchain (for serenity shim compilation) ----------------------------
