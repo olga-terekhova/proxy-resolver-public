@@ -19,10 +19,6 @@
       }
     ],
     "rules": [
-        {
-            "inbound": "test-proxy",
-            "server": "test-google"
-        }
     ],
     "strategy": "prefer_ipv4"
   },
@@ -47,6 +43,7 @@
     }
   ],
   "route": {
+    "default_domain_resolver": "main-google",
     "rules": [
       { "inbound": "test-proxy", "outbound": "test-proxy" }
     ],
