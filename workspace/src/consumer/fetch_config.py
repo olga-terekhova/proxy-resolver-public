@@ -2,16 +2,24 @@
 """
 fetch_config.py
 
-Fetches the sing-box config from AWS via two independent pathways:
-  1. Invoke the Lambda function and extract the embedded config from its response
-  2. Fetch config.json.gz directly from S3 and decompress it
+Fetches the sing-box config from AWS via one of three execution modes:
 
-Both pathways are attempted independently by default. An error in one does not
-abort the other. The script exits with a non-zero status only if every attempted
-pathway fails.
+  lambda-then-s3 (default):
+    Attempt Lambda first. On success, write config and skip S3.
+    On failure, print a warning and attempt S3 as a fallback.
+
+  --lambda-only:
+    Attempt Lambda only; do not fall back to S3.
+
+  --s3-only:
+    Attempt S3 only; skip Lambda entirely.
+
+The script exits with a non-zero status if:
+  - every attempted pathway fails (no config was written), OR
+  - a config was written but fails structural validation.
 
 Usage:
-    python fetch_config.py [--output-dir <path>] [--lambda-only | --s3-only]
+    python fetch_config.py [--output-file <path>] [--lambda-only | --s3-only]
 
 Required environment variables:
     AWS_ACCESS_KEY_ID       proxy-config-consumer access key
@@ -22,15 +30,14 @@ Required environment variables:
     OUTPUT_S3_KEY           object key (default: config.json.gz, not needed with --lambda-only)
 
 Options:
-    --output-dir <path>     Directory to write output files.
-                            Default: tests/actual
-    --lambda-only           Fetch from Lambda only; skip S3.
+    --output-file <path>    File to write the decompressed config JSON.
+                            Parent directories are created if needed.
+                            Default: config.json (in the current working directory)
+    --lambda-only           Fetch from Lambda only; do not fall back to S3.
     --s3-only               Fetch from S3 only; skip Lambda.
 
-Output files:
-    <output-dir>/aws_lambda_response.json   raw Lambda response payload
-    <output-dir>/aws_lambda_config.json     config extracted from Lambda response
-    <output-dir>/aws_s3_config.json         config fetched from S3 and decompressed
+Output:
+    <output-file>   decompressed config JSON (written by whichever pathway succeeds)
 """
 
 import argparse
@@ -62,17 +69,17 @@ def parse_args() -> argparse.Namespace:
         description="Fetch sing-box config from AWS Lambda and/or S3.",
     )
     parser.add_argument(
-        "--output-dir",
+        "--output-file",
         type=Path,
-        default=Path("tests/actual"),
+        default=Path("config.json"),
         metavar="PATH",
-        help="Directory to write output files (default: tests/actual)",
+        help="File to write the decompressed config JSON (default: config.json)",
     )
     source = parser.add_mutually_exclusive_group()
     source.add_argument(
         "--lambda-only",
         action="store_true",
-        help="Fetch from Lambda only; skip S3.",
+        help="Fetch from Lambda only; do not fall back to S3.",
     )
     source.add_argument(
         "--s3-only",
@@ -101,14 +108,10 @@ def require_env(name: str) -> str:
 def fetch_from_lambda(
     session: boto3.Session,
     function_name: str,
-    out_dir: Path,
+    out_file: Path,
 ) -> bool:
     """
-    Invoke the Lambda and extract the embedded config from its response.
-
-    Writes:
-      <out_dir>/aws_lambda_response.json   -- raw Lambda response payload
-      <out_dir>/aws_lambda_config.json     -- decompressed config JSON
+    Invoke the Lambda and write the decompressed config to out_file.
 
     Returns True on success, False if any step fails (errors printed to stderr).
     """
@@ -132,9 +135,6 @@ def fetch_from_lambda(
         return False
 
     raw_payload = response["Payload"].read()
-    lambda_response_path = out_dir / "aws_lambda_response.json"
-    lambda_response_path.write_bytes(raw_payload)
-    print(f"[Lambda] Raw response saved to {lambda_response_path}")
 
     try:
         body = json.loads(raw_payload)
@@ -169,9 +169,8 @@ def fetch_from_lambda(
         print(f"[Lambda] ERROR: Failed to decompress config: {exc}", file=sys.stderr)
         return False
 
-    lambda_config_path = out_dir / "aws_lambda_config.json"
-    lambda_config_path.write_bytes(config_bytes)
-    print(f"[Lambda] Config (decompressed) saved to {lambda_config_path}")
+    out_file.write_bytes(config_bytes)
+    print(f"[Lambda] Config (decompressed) saved to {out_file}")
     return True
 
 
@@ -183,13 +182,10 @@ def fetch_from_s3(
     session: boto3.Session,
     bucket: str,
     key: str,
-    out_dir: Path,
+    out_file: Path,
 ) -> bool:
     """
-    Fetch config.json.gz from S3 and decompress it.
-
-    Writes:
-      <out_dir>/aws_s3_config.json   -- decompressed config JSON
+    Fetch config.json.gz from S3, decompress it, and write to out_file.
 
     Returns True on success, False if any step fails (errors printed to stderr).
     """
@@ -217,9 +213,8 @@ def fetch_from_s3(
 
     print(f"[S3] Decompressed size: {len(config_bytes)} bytes")
 
-    s3_config_path = out_dir / "aws_s3_config.json"
-    s3_config_path.write_bytes(config_bytes)
-    print(f"[S3] Config saved to {s3_config_path}")
+    out_file.write_bytes(config_bytes)
+    print(f"[S3] Config saved to {out_file}")
     return True
 
 
@@ -229,7 +224,7 @@ def fetch_from_s3(
 
 def validate_config(path: Path) -> bool:
     """
-    Check that the config at *path* is valid JSON with the required top-level
+    Check that the config at path is valid JSON with the required top-level
     keys. Returns True on success, False otherwise (errors printed to stderr).
     """
     try:
@@ -258,18 +253,25 @@ def validate_config(path: Path) -> bool:
 def main() -> None:
     args = parse_args()
 
-    run_lambda = not args.s3_only
-    run_s3     = not args.lambda_only
+    out_file: Path = args.output_file
+    out_file.parent.mkdir(parents=True, exist_ok=True)
 
-    out_dir: Path = args.output_dir
-    out_dir.mkdir(parents=True, exist_ok=True)
+    # Determine execution mode from flags.
+    # --lambda-only and --s3-only are mutually exclusive (enforced by argparse).
+    # Neither flag means lambda-then-s3 (default).
+    lambda_only = args.lambda_only
+    s3_only     = args.s3_only
 
-    # Only require env vars that the selected pathways actually need.
-    AWS_ACCESS_KEY_ID     = require_env("AWS_ACCESS_KEY_ID")
-    AWS_SECRET_ACCESS_KEY = require_env("AWS_SECRET_ACCESS_KEY")
-    AWS_REGION            = require_env("AWS_DEFAULT_REGION")
-    FUNCTION_NAME         = require_env("LAMBDA_FUNCTION_NAME") if run_lambda else None
-    BUCKET                = require_env("OUTPUT_S3_BUCKET")     if run_s3     else None
+    # Only require env vars that the selected mode actually needs.
+    require_env("AWS_ACCESS_KEY_ID")
+    require_env("AWS_SECRET_ACCESS_KEY")
+    require_env("AWS_DEFAULT_REGION")
+
+    AWS_ACCESS_KEY_ID     = os.environ["AWS_ACCESS_KEY_ID"].strip()
+    AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"].strip()
+    AWS_REGION            = os.environ["AWS_DEFAULT_REGION"].strip()
+    FUNCTION_NAME         = require_env("LAMBDA_FUNCTION_NAME") if not s3_only     else None
+    BUCKET                = require_env("OUTPUT_S3_BUCKET")     if not lambda_only  else None
     KEY                   = os.environ.get("OUTPUT_S3_KEY", "config.json.gz").strip()
 
     session = boto3.Session(
@@ -278,9 +280,39 @@ def main() -> None:
         region_name=AWS_REGION,
     )
 
-    # Run the selected pathways. None = skipped, True/False = attempted outcome.
-    lambda_ok = fetch_from_lambda(session, FUNCTION_NAME, out_dir) if run_lambda else None
-    s3_ok     = fetch_from_s3(session, BUCKET, KEY, out_dir)       if run_s3     else None
+    # ------------------------------------------------------------------
+    # Execute the selected mode.
+    #
+    # lambda_ok / s3_ok:
+    #   True  -- pathway attempted and succeeded
+    #   False -- pathway attempted and failed
+    #   None  -- pathway was not attempted
+    # ------------------------------------------------------------------
+
+    lambda_ok: bool | None = None
+    s3_ok:     bool | None = None
+
+    if s3_only:
+        # S3-only mode: attempt S3, skip Lambda.
+        s3_ok = fetch_from_s3(session, BUCKET, KEY, out_file)
+
+    elif lambda_only:
+        # Lambda-only mode: attempt Lambda, skip S3.
+        lambda_ok = fetch_from_lambda(session, FUNCTION_NAME, out_file)
+
+    else:
+        # Default: lambda-then-s3.
+        # Attempt Lambda first; fall back to S3 only if Lambda fails.
+        lambda_ok = fetch_from_lambda(session, FUNCTION_NAME, out_file)
+        if not lambda_ok:
+            print(
+                "\nWARNING: Lambda pathway failed. Falling back to S3.",
+            )
+            s3_ok = fetch_from_s3(session, BUCKET, KEY, out_file)
+
+    # ------------------------------------------------------------------
+    # Check that at least one pathway succeeded.
+    # ------------------------------------------------------------------
 
     attempted = [ok for ok in (lambda_ok, s3_ok) if ok is not None]
     if not any(attempted):
@@ -297,31 +329,18 @@ def main() -> None:
     if s3_ok is not None:
         print(f"S3 pathway:     {'OK' if s3_ok     else 'FAILED (see errors above)'}")
 
-    # Validate configs for the pathways that were run.
-    configs_to_validate = []
-    if run_lambda:
-        configs_to_validate.append("aws_lambda_config.json")
-    if run_s3:
-        configs_to_validate.append("aws_s3_config.json")
+    # ------------------------------------------------------------------
+    # Validate the single output file (post-run summary; not a retry gate).
+    # ------------------------------------------------------------------
 
     print()
-    all_valid = True
-    for filename in configs_to_validate:
-        config_path = out_dir / filename
-        if config_path.exists():
-            if not validate_config(config_path):
-                all_valid = False
-
-    if not all_valid:
+    if not validate_config(out_file):
         sys.exit(1)
 
     print()
-    print("All produced configs passed validation.")
-
-    if s3_ok:
-        s3_config_path = out_dir / "aws_s3_config.json"
-        print(f"Run inside dev container to fully validate:")
-        print(f"  sing-box check -c {s3_config_path}")
+    print(f"Config passed validation: {out_file}")
+    print(f"Run inside dev container to fully validate:")
+    print(f"  sing-box check -c {out_file}")
 
 
 if __name__ == "__main__":
