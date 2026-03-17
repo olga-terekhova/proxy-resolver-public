@@ -3,25 +3,8 @@
     "level": "info",
     "timestamp": true
   },
-  "dns": {
-    "servers": [
-      {
-        "tag": "main-google",
-        "type": "tls",
-        "server": "8.8.8.8",
-        "detour": "main-proxy"
-      },
-      {
-        "tag": "test-google",
-        "type": "tls",
-        "server": "8.8.8.8",
-        "detour": "test-proxy"
-      }
-    ],
-    "rules": [
-    ],
-    "strategy": "prefer_ipv4"
-  },
+  "dns": {}
+  ,
   "inbounds": [
     {
       "tag": "main-proxy",
@@ -43,7 +26,6 @@
     }
   ],
   "route": {
-    "default_domain_resolver": "main-google",
     "rules": [
       { "inbound": "test-proxy", "outbound": "test-proxy" }
     ],
