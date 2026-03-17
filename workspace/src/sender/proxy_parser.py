@@ -101,7 +101,7 @@ def stable_tag(raw_tag: str, outbound: dict) -> str:
         Human-readable label before the hash suffix is appended.
     outbound:
         Outbound dict as built by the calling parser.  Must already contain
-        "type", "tag", "server", and "server_port"; "tls.server_name" 
+        "type", "tag", "server", and "server_port"; "tls.server_name" is read if present. 
 
     Returns
     -------
