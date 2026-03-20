@@ -3,7 +3,7 @@ services:
   singbox-builder:
     build:
       context: .
-      dockerfile: docker-dev-runtime/Dockerfile
+      dockerfile: docker/dev-runtime/Dockerfile
       target: singbox-builder
     image: proxy-config-converter-dev
     pull_policy: build
@@ -23,7 +23,7 @@ services:
   dev:
     build:
       context: .
-      dockerfile: docker-dev-runtime/Dockerfile
+      dockerfile: docker/dev-runtime/Dockerfile
       target: dev
     image: proxy-config-converter-dev
     pull_policy: build
@@ -43,7 +43,7 @@ services:
   consumer-test:
     build:
       context: .
-      dockerfile: docker-dev-runtime/Dockerfile
+      dockerfile: docker/dev-runtime/Dockerfile
       target: dev
     image: proxy-config-converter-dev
     ports:
@@ -92,7 +92,7 @@ services:
   lambda:
     build:
       context: .
-      dockerfile: docker-local-lambda/Dockerfile
+      dockerfile: docker/local-lambda/Dockerfile
     image: lambda-test
     ports:
       - "9000:8080"
