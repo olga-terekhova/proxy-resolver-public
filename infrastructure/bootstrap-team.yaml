@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Team bootstrap stack -- account-wide resources shared across all projects
+  belonging to a team. Deployed once per team per account by an admin
+  (e.g. via AWS CloudShell).
+  Contains the artifacts S3 bucket used by all projects in this team to
+  store Lambda deployment zips.
+  IMPORTANT: TeamName must be a lowercase string. S3 bucket names are
+  lowercase-only; mixed-case values will cause bucket creation to fail.
+
+# ---------------------------------------------------------------------------
+# Parameters
+# ---------------------------------------------------------------------------
+Parameters:
+
+  TeamName:
+    Type: String
+    Description: >
+      Lowercase team identifier, e.g. myteam. Used as the prefix of the
+      artifacts bucket name. Must be lowercase.
+
+# ---------------------------------------------------------------------------
+# Resources
+# ---------------------------------------------------------------------------
+Resources:
+
+  # -------------------------------------------------------------------------
+  # S3 -- Artifacts bucket (shared across all projects and environments)
+  # Holds Lambda deployment zips for all projects under per-project,
+  # per-environment key prefixes:
+  #   {ProjectName}/{Env}/function-name.zip
+  # DeletionPolicy: Retain -- a stack delete does not destroy build artifacts.
+  # BucketNamePrefix + BucketNamespace: account-regional causes CloudFormation
+  # to construct the full name as {TeamName}-artifacts-{AccountId}-{Region}-an.
+  # !Ref ArtifactsBucket returns the full constructed name.
+  # Introduced March 2026 -- verify !Ref behavior on first deploy via the
+  # stack Outputs tab.
+  # -------------------------------------------------------------------------
+  ArtifactsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketNamePrefix: !Sub "${TeamName}-artifacts"
+      BucketNamespace: "account-regional"
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+# ---------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------
+Outputs:
+
+  ArtifactsBucketName:
+    Description: >
+      Full artifacts bucket name including account-regional suffix.
+      Pass this to bootstrap-project.yaml as a reference when needed,
+      or use TeamName to reconstruct it via the known naming convention.
+    Value: !Ref ArtifactsBucket
+
+  TeamName:
+    Description: TeamName parameter value, for reference by project stacks.
+    Value: !Ref TeamName

@@ -1,0 +1,234 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Proxy Config Converter -- operational stack.
+  Deployed once per environment (dev, prod) by the deployer user.
+  Contains all environment-scoped resources: data bucket, Lambda function,
+  execution role and policy, CloudWatch alarm, config-consumer user and policy.
+  IMPORTANT: ProjectName and TeamName must be lowercase strings.
+  S3 bucket names are lowercase-only; mixed-case values will cause
+  bucket creation to fail.
+
+# ---------------------------------------------------------------------------
+# Parameters
+# ---------------------------------------------------------------------------
+Parameters:
+
+  ProjectName:
+    Type: String
+    Description: >
+      Lowercase project identifier used in all resource names,
+      e.g. proxy-config-converter. Must be lowercase.
+
+  TeamName:
+    Type: String
+    Description: >
+      Lowercase prefix identifying the artifacts S3 bucket.
+      Must match the value used when deploying the bootstrap stack.
+
+  Env:
+    Type: String
+    AllowedValues:
+      - dev
+      - prod
+    Description: Target environment. Controls resource name suffixes.
+
+  ProxyListUrl:
+    Type: String
+    NoEcho: true
+    Description: >
+      URL the Lambda downloads the proxy link list from.
+      Passed at deploy time; not stored in source control.
+      Visible to anyone with cloudformation:DescribeStacks on this account.
+
+# ---------------------------------------------------------------------------
+# Resources
+# ---------------------------------------------------------------------------
+Resources:
+
+  # -------------------------------------------------------------------------
+  # S3 -- Data bucket
+  # Holds the generated config.json.gz and rejected.txt written by Lambda.
+  # DeletionPolicy: Retain -- generated configs are operational data.
+  # -------------------------------------------------------------------------
+  DataBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      # BucketNamePrefix + BucketNamespace: account-regional causes CloudFormation
+      # to construct the full bucket name by appending -{AccountId}-{Region}-an
+      # automatically. !Ref DataBucket elsewhere in this template returns
+      # the full constructed name. Introduced March 2026 -- verify !Ref behavior
+      # on first deploy via the stack Outputs tab.
+      BucketNamePrefix: !Sub "${ProjectName}-${Env}-config-generator-data"
+      BucketNamespace: "account-regional"
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 7
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # -------------------------------------------------------------------------
+  # IAM -- Lambda execution policy
+  # Grants the Lambda execution role read/write access to the data bucket.
+  # -------------------------------------------------------------------------
+  LambdaExecutionPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "${ProjectName}-${Env}-config-generator-policy"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DataBucketReadWrite
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${DataBucket}/*"
+
+  # -------------------------------------------------------------------------
+  # IAM -- Lambda execution role
+  # Assumed by the Lambda function at runtime.
+  # Attaches AWSLambdaBasicExecutionRole (CloudWatch Logs) plus the
+  # project-specific data bucket policy above.
+  # -------------------------------------------------------------------------
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${ProjectName}-${Env}-config-generator-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+        - !Ref LambdaExecutionPolicy
+
+  # -------------------------------------------------------------------------
+  # Lambda -- config-generator function
+  # Downloads the proxy list, parses URIs, resolves IPs, assembles a
+  # sing-box config, compresses it, and uploads to the data bucket.
+  # Reserved concurrency = 1 limits blast radius if invoked unexpectedly.
+  # Source zip must be uploaded to the artifacts bucket before deploying:
+  #   {TeamName}-artifacts-{AccountId}-{Region}-an/
+  #     {ProjectName}/{Env}/config-generator.zip
+  # The artifacts bucket is managed by the bootstrap stack; its full name
+  # must be passed as TeamName so we can reconstruct it here.
+  # We cannot use !Ref for a bucket defined in a different stack, so the
+  # artifacts bucket S3Bucket field still uses !Sub with AccountId/Region.
+  ConfigGeneratorFunction:
+    Type: AWS::Lambda::Function
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      FunctionName: !Sub "${ProjectName}-${Env}-config-generator"
+      Runtime: python3.12
+      Architectures:
+        - x86_64
+      Handler: lambda_function.handler
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Sub "${TeamName}-artifacts-${AWS::AccountId}-${AWS::Region}-an"
+        S3Key: !Sub "${ProjectName}/${Env}/config-generator.zip"
+      Timeout: 60
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      Environment:
+        Variables:
+          OUTPUT_S3_BUCKET: !Ref DataBucket
+          OUTPUT_S3_KEY: config.json.gz
+          PROXY_LIST_URL: !Ref ProxyListUrl
+          RESOLVE_IPS: "true"
+    DependsOn:
+      - LambdaExecutionRole
+
+  # -------------------------------------------------------------------------
+  # CloudWatch Alarm -- invocation spike
+  # Fires when the function is invoked more than 10 times in a 5-minute
+  # window. Publishes to the pre-existing lambda-alerts SNS topic.
+  # -------------------------------------------------------------------------
+  InvocationSpikeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${ProjectName}-${Env}-config-generator-spike"
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref ConfigGeneratorFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:lambda-alerts"
+
+  # -------------------------------------------------------------------------
+  # IAM -- Config consumer policy
+  # Grants a machine running fetch_config.py the minimum rights to invoke
+  # Lambda and read the generated config from S3.
+  # -------------------------------------------------------------------------
+  ConfigConsumerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub "${ProjectName}-${Env}-config-consumer-policy"
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: InvokeLambdaAndReadConfig
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - lambda:InvokeFunction
+            Resource:
+              - !Sub "arn:aws:s3:::${DataBucket}/*"
+              - !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-${Env}-config-generator"
+
+  # -------------------------------------------------------------------------
+  # IAM -- Config consumer user
+  # Programmatic-access-only user for machines running fetch_config.py.
+  # Access keys are created manually after stack creation:
+  #   aws iam create-access-key --user-name {ProjectName}-{Env}-config-consumer
+  # -------------------------------------------------------------------------
+  ConfigConsumerUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: !Sub "${ProjectName}-${Env}-config-consumer"
+      ManagedPolicyArns:
+        - !Ref ConfigConsumerPolicy
+
+# ---------------------------------------------------------------------------
+# Outputs
+# ---------------------------------------------------------------------------
+Outputs:
+
+  DataBucketName:
+    Description: S3 bucket for generated configs
+    Value: !Ref DataBucket
+
+  LambdaFunctionName:
+    Description: Lambda function name
+    Value: !Ref ConfigGeneratorFunction
+
+  LambdaFunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt ConfigGeneratorFunction.Arn
+
+  ConfigConsumerUserName:
+    Description: >
+      IAM user name for the config consumer. Create access keys manually
+      after stack creation and distribute to the consumer machine.
+    Value: !Ref ConfigConsumerUser

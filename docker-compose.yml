@@ -57,8 +57,9 @@ services:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
-      - LAMBDA_FUNCTION_NAME=${LAMBDA_FUNCTION_NAME}
-      - OUTPUT_S3_BUCKET=${OUTPUT_S3_BUCKET}
+      - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID}
+      - LAMBDA_FUNCTION_NAME="${PROJECT_NAME}-${ENV}-${LAMBDA_FUNCTION_NAME_STEM}"
+      - OUTPUT_S3_BUCKET="${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an"
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
     stdin_open: true
     tty: true
@@ -99,9 +100,46 @@ services:
     environment:
       - PROXY_LIST_URL=${PROXY_LIST_URL}
       - RESOLVE_IPS=${RESOLVE_IPS:-true}
-      - OUTPUT_S3_BUCKET=${OUTPUT_S3_BUCKET:-}
+      - OUTPUT_S3_BUCKET="${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an:-"
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-}
+      - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID:-}
     container_name: lambda-poc
+
+
+   # ---------------------------------------------------------------------------
+  # deployer -- AWS CLI container for packaging and deploying Lambda
+  #
+  # Packages workspace/src/config-generator/ into a zip, uploads it to the
+  # artifacts S3 bucket, and triggers a CloudFormation stack update.
+  # Credentials are injected from .env; no credentials are baked into the image.
+  #
+  # Run a deployment:
+  #   docker compose run --rm deployer bash deploy/deploy.sh
+  #
+  # Open an interactive shell (e.g. to run ad-hoc aws cli commands):
+  #   docker compose run --rm deployer bash
+  # ---------------------------------------------------------------------------
+  deployer:
+    build:
+      context: .
+      dockerfile: docker/deployer/Dockerfile
+    image: proxy-config-converter-deployer
+    volumes:
+      - ./workspace:/workspace
+      - ./infrastructure:/workspace/infrastructure
+      - ./deploy:/workspace/deploy
+    environment:
+      - AWS_ACCESS_KEY_ID=${DEPLOYER_AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${DEPLOYER_AWS_SECRET_ACCESS_KEY}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID}
+      - PROJECT_NAME=${PROJECT_NAME}
+      - TEAM_NAME=${TEAM_NAME}
+      - ENV=${ENV}
+      - PROXY_LIST_URL=${PROXY_LIST_URL}
+    stdin_open: true
+    tty: true
+    command: bash
