@@ -1,3 +1,14 @@
+# ---------------------------------------------------------------------------
+# x-env-files -- YAML anchor; edit the second entry to switch environments.
+#
+#   dev  : [.env.shared, .env.dev]
+#   prod : [.env.shared, .env.prod]
+# ---------------------------------------------------------------------------
+x-env-files: &env-files
+  env_file:
+    - .env.shared
+    - .env.dev
+
 services:
 
   singbox-builder:
@@ -12,7 +23,7 @@ services:
     command: bash
 
   # ---------------------------------------------------------------------------
-  # dev — interactive development shell
+  # dev -- interactive development shell
   #
   # Use this for: writing code, ad-hoc python3.12 invocations, reading source
   # files, running individual scripts.
@@ -34,8 +45,8 @@ services:
       - "16756:16756"
     volumes:
       - ./workspace:/workspace
-      - ./refs:/refs:ro        
-      #- go-mod-cache:/go/pkg/mod    
+      - ./refs:/refs:ro
+      #- go-mod-cache:/go/pkg/mod
     stdin_open: true
     tty: true
     command: bash
@@ -46,6 +57,7 @@ services:
       dockerfile: docker/dev-runtime/Dockerfile
       target: dev
     image: proxy-config-converter-dev
+    <<: *env-files
     ports:
       - "2080:2080"
       - "2081:2081"
@@ -64,14 +76,15 @@ services:
     stdin_open: true
     tty: true
     command: bash
+
   # ---------------------------------------------------------------------------
-  # lambda — local Lambda runtime emulator (AWS Lambda RIE)
+  # lambda -- local Lambda runtime emulator (AWS Lambda RIE)
   #
   # Simulates the AWS Lambda Python 3.12 runtime locally using the official
   # Amazon base image. Runs the proxy config assembly pipeline on demand:
   #   fetch_links -> parse_links -> assemble_config
   #
-  # Required environment variables (set in a .env file, never commit values):
+  # Required environment variables (set in .env.shared):
   #   PROXY_LIST_URL   HTTP(S) URL of the newline-separated proxy link list.
   #
   # Optional environment variables:
@@ -95,12 +108,13 @@ services:
       context: .
       dockerfile: docker/local-lambda/Dockerfile
     image: lambda-test
+    <<: *env-files
     ports:
       - "9000:8080"
     environment:
       - PROXY_LIST_URL=${PROXY_LIST_URL}
       - RESOLVE_IPS=${RESOLVE_IPS:-true}
-      - OUTPUT_S3_BUCKET=${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an:-
+      - OUTPUT_S3_BUCKET=${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
@@ -108,13 +122,13 @@ services:
       - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID:-}
     container_name: lambda-poc
 
-
-   # ---------------------------------------------------------------------------
+  # ---------------------------------------------------------------------------
   # deployer -- AWS CLI container for packaging and deploying Lambda
   #
   # Packages workspace/src/config-generator/ into a zip, uploads it to the
   # artifacts S3 bucket, and triggers a CloudFormation stack update.
-  # Credentials are injected from .env; no credentials are baked into the image.
+  # Credentials are injected from .env.dev or .env.prod; no credentials are
+  # baked into the image.
   #
   # Run a deployment:
   #   docker compose run --rm deployer bash deploy/deploy.sh
@@ -127,6 +141,7 @@ services:
       context: .
       dockerfile: docker/deployer/Dockerfile
     image: proxy-config-converter-deployer
+    <<: *env-files
     volumes:
       - ./workspace:/workspace
       - ./infrastructure:/workspace/infrastructure
