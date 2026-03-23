@@ -186,6 +186,16 @@ Resources:
             # Covers all environment stacks for this project, e.g.
             # {ProjectName}-dev, {ProjectName}-prod, and any future envs.
             Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${ProjectName}-*"
+          - Sid: ConsumerAccessKeys
+            Effect: Allow
+            Action:
+              - iam:CreateAccessKey
+              - iam:DeleteAccessKey
+              - iam:ListAccessKeys
+            # Scoped to config-consumer users only, across all environments.
+            # Pattern: {ProjectName}-{Env}-config-consumer, which is a subset
+            # of {ProjectName}-*, so no broader permissions are granted.
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:user/${ProjectName}-*-config-consumer"
           - Sid: PassCFRole
             Effect: Allow
             Action:
