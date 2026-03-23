@@ -3,12 +3,13 @@
 # Usage:
 #   .\switch-env.ps1 dev
 #   .\switch-env.ps1 prod
+#   .\switch-env.ps1 stg
 
 param (
     [string]$Env
 )
 
-$Valid = @("dev", "prod")
+$Valid = @("dev", "stg", "prod")
 
 if ($Env -notin $Valid) {
     Write-Error "Usage: .\switch-env.ps1 <env>  (env must be one of: $($Valid -join ', '))"

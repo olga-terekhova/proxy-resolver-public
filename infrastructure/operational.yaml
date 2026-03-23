@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
   Proxy Config Converter -- operational stack.
-  Deployed once per environment (dev, prod) by the deployer user.
+  Deployed once per environment (dev, prod, staging) by the deployer user.
   Contains all environment-scoped resources: data bucket, Lambda function,
   execution role and policy, CloudWatch alarm, config-consumer user and policy.
   IMPORTANT: ProjectName and TeamName must be lowercase strings.
@@ -30,6 +30,7 @@ Parameters:
     AllowedValues:
       - dev
       - prod
+      - stg
     Description: Target environment. Controls resource name suffixes.
 
   ProxyListUrl:
