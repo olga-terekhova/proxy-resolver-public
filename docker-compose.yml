@@ -1,13 +1,7 @@
-# ---------------------------------------------------------------------------
-# x-env-files -- YAML anchor; edit the second entry to switch environments.
-#
-#   dev  : [.env.shared, .env.dev]
-#   prod : [.env.shared, .env.prod]
-# ---------------------------------------------------------------------------
-x-env-files: &env-files
-  env_file:
-    - .env.shared
-    - .env.dev
+#x-env-files: &env_file
+##  env_file:
+#      - .env
+#      - .env.dev
 
 services:
 
@@ -57,7 +51,9 @@ services:
       dockerfile: docker/dev-runtime/Dockerfile
       target: dev
     image: proxy-config-converter-dev
-    <<: *env-files
+    env_file:
+      - .env
+      - .env.dev
     ports:
       - "2080:2080"
       - "2081:2081"
@@ -108,7 +104,6 @@ services:
       context: .
       dockerfile: docker/local-lambda/Dockerfile
     image: lambda-test
-    <<: *env-files
     ports:
       - "9000:8080"
     environment:
@@ -141,19 +136,20 @@ services:
       context: .
       dockerfile: docker/deployer/Dockerfile
     image: proxy-config-converter-deployer
-    <<: *env-files
+    env_file:
+      - .env.dev
     volumes:
       - ./workspace:/workspace
       - ./infrastructure:/workspace/infrastructure
       - ./deploy:/workspace/deploy
     environment:
+      - ENV=${ENV}
       - AWS_ACCESS_KEY_ID=${DEPLOYER_AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${DEPLOYER_AWS_SECRET_ACCESS_KEY}
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
       - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID}
       - PROJECT_NAME=${PROJECT_NAME}
       - TEAM_NAME=${TEAM_NAME}
-      - ENV=${ENV}
       - PROXY_LIST_URL=${PROXY_LIST_URL}
     stdin_open: true
     tty: true
