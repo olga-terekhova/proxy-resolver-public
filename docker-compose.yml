@@ -51,9 +51,6 @@ services:
       dockerfile: docker/dev-runtime/Dockerfile
       target: dev
     image: proxy-config-converter-dev
-    env_file:
-      - .env
-      - .env.dev
     ports:
       - "2080:2080"
       - "2081:2081"
