@@ -46,6 +46,7 @@ import gzip
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 import boto3
@@ -169,7 +170,12 @@ def fetch_from_lambda(
         print(f"[Lambda] ERROR: Failed to decompress config: {exc}", file=sys.stderr)
         return False
 
-    out_file.write_bytes(config_bytes)
+    with tempfile.NamedTemporaryFile(
+        dir=out_file.parent, delete=False, suffix=".tmp",
+    ) as tmp:
+        tmp.write(config_bytes)
+        tmp_path = Path(tmp.name)
+    os.rename(tmp_path, out_file)
     print(f"[Lambda] Config (decompressed) saved to {out_file}")
     return True
 
@@ -213,7 +219,12 @@ def fetch_from_s3(
 
     print(f"[S3] Decompressed size: {len(config_bytes)} bytes")
 
-    out_file.write_bytes(config_bytes)
+    with tempfile.NamedTemporaryFile(
+        dir=out_file.parent, delete=False, suffix=".tmp",
+    ) as tmp:
+        tmp.write(config_bytes)
+        tmp_path = Path(tmp.name)
+    os.rename(tmp_path, out_file)
     print(f"[S3] Config saved to {out_file}")
     return True
 
