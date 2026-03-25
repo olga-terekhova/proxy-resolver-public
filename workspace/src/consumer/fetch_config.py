@@ -20,6 +20,7 @@ The script exits with a non-zero status if:
 
 Usage:
     python fetch_config.py [--output-file <path>] [--lambda-only | --s3-only]
+                           [--proxy IP:PORT [--proxy IP:PORT ...]]
 
 Required environment variables:
     AWS_ACCESS_KEY_ID       proxy-config-consumer access key
@@ -35,6 +36,10 @@ Options:
                             Default: config.json (in the current working directory)
     --lambda-only           Fetch from Lambda only; do not fall back to S3.
     --s3-only               Fetch from S3 only; skip Lambda.
+    --proxy IP:PORT         Route boto3 traffic through an HTTP proxy. May be repeated.
+                            Each proxy is tried in order; if all fail (or none are
+                            given), a direct connection is used. SOCKS5 proxies are
+                            not supported; use an HTTP proxy or an HTTP-to-SOCKS forwarder.
 
 Output:
     <output-file>   decompressed config JSON (written by whichever pathway succeeds)
@@ -86,6 +91,16 @@ def parse_args() -> argparse.Namespace:
         "--s3-only",
         action="store_true",
         help="Fetch from S3 only; skip Lambda.",
+    )
+    parser.add_argument(
+        "--proxy",
+        action="append",
+        default=[],
+        metavar="IP:PORT",
+        help=(
+            "HTTP proxy address (IP:port) for boto3 traffic. "
+            "May be repeated; each is tried in order before falling back to direct connection."
+        ),
     )
     return parser.parse_args()
 
@@ -201,9 +216,8 @@ def fetch_from_s3(
 
     try:
         obj = s3.get_object(Bucket=bucket, Key=key)
-    except ClientError as exc:
-        code = exc.response["Error"]["Code"]
-        print(f"[S3] ERROR: GetObject failed ({code}): {exc}", file=sys.stderr)
+    except (BotoCoreError, ClientError) as exc:
+        print(f"[S3] ERROR: GetObject failed: {exc}", file=sys.stderr)
         return False
 
     compressed_bytes = obj["Body"].read()
@@ -258,6 +272,45 @@ def validate_config(path: Path) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Fetch attempt (one pass with a given proxy or no proxy)
+# ---------------------------------------------------------------------------
+
+def attempt_fetch(
+    session: boto3.Session,
+    out_file: Path,
+    function_name: str | None,
+    bucket: str | None,
+    key: str,
+    lambda_only: bool,
+    s3_only: bool,
+) -> tuple[bool | None, bool | None]:
+    """
+    Run one complete fetch attempt. Proxy routing is controlled by the
+    HTTP_PROXY / HTTPS_PROXY environment variables set by the caller.
+    Returns (lambda_ok, s3_ok) using the True/False/None convention:
+      True  -- pathway attempted and succeeded
+      False -- pathway attempted and failed
+      None  -- pathway was not attempted
+    """
+    lambda_ok: bool | None = None
+    s3_ok:     bool | None = None
+
+    if s3_only:
+        s3_ok = fetch_from_s3(session, bucket, key, out_file)
+
+    elif lambda_only:
+        lambda_ok = fetch_from_lambda(session, function_name, out_file)
+
+    else:
+        lambda_ok = fetch_from_lambda(session, function_name, out_file)
+        if not lambda_ok:
+            print("\nWARNING: Lambda pathway failed. Falling back to S3.")
+            s3_ok = fetch_from_s3(session, bucket, key, out_file)
+
+    return lambda_ok, s3_ok
+
+
+# ---------------------------------------------------------------------------
 # Entry point
 # ---------------------------------------------------------------------------
 
@@ -292,7 +345,8 @@ def main() -> None:
     )
 
     # ------------------------------------------------------------------
-    # Execute the selected mode.
+    # Try each proxy in order; stop as soon as any attempt succeeds.
+    # If no proxies were given, or all fail, run directly (no proxy).
     #
     # lambda_ok / s3_ok:
     #   True  -- pathway attempted and succeeded
@@ -303,23 +357,30 @@ def main() -> None:
     lambda_ok: bool | None = None
     s3_ok:     bool | None = None
 
-    if s3_only:
-        # S3-only mode: attempt S3, skip Lambda.
-        s3_ok = fetch_from_s3(session, BUCKET, KEY, out_file)
+    for proxy_addr in args.proxy:
+        proxy_url = f"http://{proxy_addr}"
+        print(f"\nTrying proxy: {proxy_url}")
+        os.environ["HTTP_PROXY"] = proxy_url
+        os.environ["HTTPS_PROXY"] = proxy_url
+        lambda_ok, s3_ok = attempt_fetch(
+            session, out_file, FUNCTION_NAME, BUCKET, KEY,
+            lambda_only, s3_only,
+        )
+        if any(ok for ok in (lambda_ok, s3_ok) if ok is not None):
+            break
 
-    elif lambda_only:
-        # Lambda-only mode: attempt Lambda, skip S3.
-        lambda_ok = fetch_from_lambda(session, FUNCTION_NAME, out_file)
+    # Clear proxy env vars before the direct attempt.
+    os.environ.pop("HTTP_PROXY", None)
+    os.environ.pop("HTTPS_PROXY", None)
 
-    else:
-        # Default: lambda-then-s3.
-        # Attempt Lambda first; fall back to S3 only if Lambda fails.
-        lambda_ok = fetch_from_lambda(session, FUNCTION_NAME, out_file)
-        if not lambda_ok:
-            print(
-                "\nWARNING: Lambda pathway failed. Falling back to S3.",
-            )
-            s3_ok = fetch_from_s3(session, BUCKET, KEY, out_file)
+    if not any(ok for ok in (lambda_ok, s3_ok) if ok is not None):
+        # No proxy succeeded (or no proxies were provided); run directly.
+        if args.proxy:
+            print("\nAll proxies failed. Attempting direct connection.")
+        lambda_ok, s3_ok = attempt_fetch(
+            session, out_file, FUNCTION_NAME, BUCKET, KEY,
+            lambda_only, s3_only,
+        )
 
     # ------------------------------------------------------------------
     # Check that at least one pathway succeeded.
