@@ -4,7 +4,6 @@
 #      - .env.dev
 
 services:
-
   singbox-builder:
     build:
       context: .
@@ -65,7 +64,7 @@ services:
       - AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID}
       - LAMBDA_FUNCTION_NAME=${PROJECT_NAME}-${ENV}-${LAMBDA_FUNCTION_NAME_STEM}
       - OUTPUT_S3_BUCKET=${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an
-      - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
+      - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json.gz}
     stdin_open: true
     tty: true
     command: bash
@@ -107,7 +106,7 @@ services:
       - PROXY_LIST_URL=${PROXY_LIST_URL}
       - RESOLVE_IPS=${RESOLVE_IPS:-true}
       - OUTPUT_S3_BUCKET=${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an
-      - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json}
+      - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json.gz}
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:-}
