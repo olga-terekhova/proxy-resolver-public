@@ -91,6 +91,8 @@ echo "    Upload complete."
 
 # ---------------------------------------------------------------------------
 # Step 3 -- Update (or create) the operational CloudFormation stack
+# Responsible for configuration changes only (env vars, IAM, alarms, etc.).
+# Lambda code is always refreshed separately in Step 4.
 # ---------------------------------------------------------------------------
 echo ""
 echo "==> Step 3: updating CloudFormation stack '${OPERATIONAL_STACK}'"
@@ -125,17 +127,52 @@ if [[ "${STACK_STATUS}" == "DOES_NOT_EXIST" ]]; then
         --stack-name "${OPERATIONAL_STACK}"
 else
     echo "    Stack exists (status: ${STACK_STATUS}) -- running update-stack"
-    aws cloudformation update-stack \
-        --stack-name "${OPERATIONAL_STACK}" \
-        --template-body "${TEMPLATE_PATH}" \
-        --capabilities CAPABILITY_NAMED_IAM \
-        --role-arn "${CF_ROLE_ARN}" \
-        --parameters "${PARAMETER_OVERRIDES[@]}"
+    # CF cannot detect a code change when the S3 key is static, so "No updates"
+    # is a normal outcome for code-only deploys -- treat it as success.
+    CF_ERR=$(mktemp)
+    if aws cloudformation update-stack \
+            --stack-name "${OPERATIONAL_STACK}" \
+            --template-body "${TEMPLATE_PATH}" \
+            --capabilities CAPABILITY_NAMED_IAM \
+            --role-arn "${CF_ROLE_ARN}" \
+            --parameters "${PARAMETER_OVERRIDES[@]}" 2>"${CF_ERR}"; then
 
-    echo "    Waiting for stack update to complete..."
-    aws cloudformation wait stack-update-complete \
-        --stack-name "${OPERATIONAL_STACK}"
+        echo "    Waiting for stack update to complete..."
+        aws cloudformation wait stack-update-complete \
+            --stack-name "${OPERATIONAL_STACK}"
+
+    elif grep -q "No updates are to be performed" "${CF_ERR}"; then
+        echo "    No configuration changes detected."
+
+    else
+        cat "${CF_ERR}" >&2
+        exit 1
+    fi
+    rm -f "${CF_ERR}"
 fi
+
+# ---------------------------------------------------------------------------
+# Step 4 -- Update Lambda function code
+# Always runs, regardless of whether CF made changes. CF tracks declared
+# template values, not S3 object content, so it never detects a code change
+# when the S3 key is static. deploy.sh also cannot distinguish a code-only
+# change from a config+code change without comparing checksums, so updating
+# the code unconditionally is the only correct approach.
+# On first deploy this re-pushes the same zip CF just used -- idempotent.
+# ---------------------------------------------------------------------------
+echo ""
+echo "==> Step 4: updating Lambda function code"
+
+FUNCTION_NAME="${PROJECT_NAME}-${ENV}-config-generator"
+aws lambda update-function-code \
+    --function-name "${FUNCTION_NAME}" \
+    --s3-bucket "${ARTIFACTS_BUCKET}" \
+    --s3-key "${ZIP_S3_KEY}" \
+    --output text
+
+echo "    Waiting for Lambda update to complete..."
+aws lambda wait function-updated \
+    --function-name "${FUNCTION_NAME}"
 
 echo ""
 echo "==> Done. Stack '${OPERATIONAL_STACK}' is up to date."

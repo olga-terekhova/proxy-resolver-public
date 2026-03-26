@@ -196,6 +196,17 @@ Resources:
             # Pattern: {ProjectName}-{Env}-config-consumer, which is a subset
             # of {ProjectName}-*, so no broader permissions are granted.
             Resource: !Sub "arn:aws:iam::${AWS::AccountId}:user/${ProjectName}-*-config-consumer"
+          - Sid: LambdaCodeUpdate
+            Effect: Allow
+            Action:
+              - lambda:UpdateFunctionCode
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+            # UpdateFunctionCode: direct code push when CF detects no stack changes.
+            # GetFunction: may be used by future tooling.
+            # GetFunctionConfiguration: polled by `aws lambda wait function-updated`.
+            # Scoped to this project's functions across all environments.
+            Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-*"
           - Sid: PassCFRole
             Effect: Allow
             Action:
