@@ -112,6 +112,7 @@ def assemble_config(
         "tag":       "main-proxy",
         "outbounds": proxy_tags,
         "default":   proxy_tags[0],
+        "interrupt_exist_connections": False
     }
 
     # Test selector: used exclusively by select_proxy.py via socks-test (port
@@ -121,6 +122,7 @@ def assemble_config(
         "tag":       "test-proxy",
         "outbounds": proxy_tags,
         "default":   proxy_tags[0],
+        "interrupt_exist_connections": False
     }
 
     direct: dict = {"type": "direct", "tag": "direct"}
