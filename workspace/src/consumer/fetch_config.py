@@ -49,6 +49,7 @@ import argparse
 import base64
 import gzip
 import json
+import logging
 import os
 import sys
 import tempfile
@@ -57,8 +58,13 @@ from pathlib import Path
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+log = logging.getLogger("fetch_config")
 
-os.environ.setdefault("PROXY_LIST_URL", "https://mirror.xeovo.xyz/proxy/pw/duOYDPWYXyi1fc7tXqUmXkHkR5XafCep/plain/config/")
+
 os.environ.setdefault("OUTPUT_S3_BUCKET", "proxy-resolver-test")
 os.environ.setdefault("OUTPUT_S3_KEY", "config.json.gz")
 os.environ.setdefault("AWS_ACCESS_KEY_ID", "")
@@ -112,7 +118,7 @@ def parse_args() -> argparse.Namespace:
 def require_env(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
-        print(f"ERROR: environment variable {name} is not set.", file=sys.stderr)
+        log.error("Environment variable %s is not set.", name)
         sys.exit(1)
     return value
 
@@ -131,7 +137,7 @@ def fetch_from_lambda(
 
     Returns True on success, False if any step fails (errors printed to stderr).
     """
-    print(f"[Lambda] Invoking {function_name} ...")
+    log.info("[Lambda] Invoking %s ...", function_name)
 
     lam = session.client("lambda")
 
@@ -142,12 +148,12 @@ def fetch_from_lambda(
             Payload=b"{}",
         )
     except (BotoCoreError, ClientError) as exc:
-        print(f"[Lambda] ERROR: Invocation failed: {exc}", file=sys.stderr)
+        log.error("[Lambda] Invocation failed: %s", exc)
         return False
 
     http_status = response["StatusCode"]
     if http_status != 200:
-        print(f"[Lambda] ERROR: HTTP status {http_status}.", file=sys.stderr)
+        log.error("[Lambda] HTTP status %d.", http_status)
         return False
 
     raw_payload = response["Payload"].read()
@@ -155,34 +161,34 @@ def fetch_from_lambda(
     try:
         body = json.loads(raw_payload)
     except json.JSONDecodeError as exc:
-        print(f"[Lambda] ERROR: Response is not valid JSON: {exc}", file=sys.stderr)
+        log.error("[Lambda] Response is not valid JSON: %s", exc)
         return False
 
     if "FunctionError" in response:
-        print(
-            f"[Lambda] ERROR: Function error ({response['FunctionError']}):\n"
-            + json.dumps(body, indent=2),
-            file=sys.stderr,
+        log.error(
+            "[Lambda] Function error (%s):\n%s",
+            response["FunctionError"],
+            json.dumps(body, indent=2),
         )
         return False
 
     status    = body.get("status")
     outbounds = body.get("outbounds_count", "?")
     rejected  = body.get("rejected_count", "?")
-    print(f"[Lambda] status={status}  outbounds={outbounds}  rejected={rejected}")
+    log.info("[Lambda] status=%s  outbounds=%s  rejected=%s", status, outbounds, rejected)
 
     if status != "ok":
-        print(f"[Lambda] ERROR: status={status!r}, expected 'ok'.", file=sys.stderr)
+        log.error("[Lambda] status=%r, expected 'ok'.", status)
         return False
 
     if "config_gz_b64" not in body:
-        print("[Lambda] ERROR: Response missing 'config_gz_b64' field.", file=sys.stderr)
+        log.error("[Lambda] Response missing 'config_gz_b64' field.")
         return False
 
     try:
         config_bytes = gzip.decompress(base64.b64decode(body["config_gz_b64"]))
     except Exception as exc:
-        print(f"[Lambda] ERROR: Failed to decompress config: {exc}", file=sys.stderr)
+        log.error("[Lambda] Failed to decompress config: %s", exc)
         return False
 
     with tempfile.NamedTemporaryFile(
@@ -191,7 +197,7 @@ def fetch_from_lambda(
         tmp.write(config_bytes)
         tmp_path = Path(tmp.name)
     os.rename(tmp_path, out_file)
-    print(f"[Lambda] Config (decompressed) saved to {out_file}")
+    log.info("[Lambda] Config (decompressed) saved to %s", out_file)
     return True
 
 
@@ -210,28 +216,28 @@ def fetch_from_s3(
 
     Returns True on success, False if any step fails (errors printed to stderr).
     """
-    print(f"[S3] Fetching s3://{bucket}/{key} ...")
+    log.info("[S3] Fetching s3://%s/%s ...", bucket, key)
 
     s3 = session.client("s3")
 
     try:
         obj = s3.get_object(Bucket=bucket, Key=key)
     except (BotoCoreError, ClientError) as exc:
-        print(f"[S3] ERROR: GetObject failed: {exc}", file=sys.stderr)
+        log.error("[S3] GetObject failed: %s", exc)
         return False
 
     compressed_bytes = obj["Body"].read()
     encryption       = obj.get("ServerSideEncryption", "none")
-    print(f"[S3] Encryption: {encryption}")  # expect AES256
-    print(f"[S3] Compressed size: {len(compressed_bytes)} bytes")
+    log.info("[S3] Encryption: %s", encryption)  # expect AES256
+    log.info("[S3] Compressed size: %d bytes", len(compressed_bytes))
 
     try:
         config_bytes = gzip.decompress(compressed_bytes)
     except Exception as exc:
-        print(f"[S3] ERROR: Failed to decompress object: {exc}", file=sys.stderr)
+        log.error("[S3] Failed to decompress object: %s", exc)
         return False
 
-    print(f"[S3] Decompressed size: {len(config_bytes)} bytes")
+    log.info("[S3] Decompressed size: %d bytes", len(config_bytes))
 
     with tempfile.NamedTemporaryFile(
         dir=out_file.parent, delete=False, suffix=".tmp",
@@ -239,7 +245,7 @@ def fetch_from_s3(
         tmp.write(config_bytes)
         tmp_path = Path(tmp.name)
     os.rename(tmp_path, out_file)
-    print(f"[S3] Config saved to {out_file}")
+    log.info("[S3] Config saved to %s", out_file)
     return True
 
 
@@ -255,19 +261,20 @@ def validate_config(path: Path) -> bool:
     try:
         config = json.loads(path.read_bytes())
     except json.JSONDecodeError as exc:
-        print(f"[Validate] ERROR: {path.name} is not valid JSON: {exc}", file=sys.stderr)
+        log.error("[Validate] %s is not valid JSON: %s", path.name, exc)
         return False
 
     for required_key in ("outbounds", "dns", "route"):
         if required_key not in config:
-            print(
-                f"[Validate] ERROR: {path.name} is missing top-level key: {required_key!r}",
-                file=sys.stderr,
+            log.error(
+                "[Validate] %s is missing top-level key: %r",
+                path.name,
+                required_key,
             )
             return False
 
     outbound_count = len(config.get("outbounds", []))
-    print(f"[Validate] {path.name}: outbounds={outbound_count}  OK")
+    log.info("[Validate] %s: outbounds=%d  OK", path.name, outbound_count)
     return True
 
 
@@ -304,7 +311,7 @@ def attempt_fetch(
     else:
         lambda_ok = fetch_from_lambda(session, function_name, out_file)
         if not lambda_ok:
-            print("\nWARNING: Lambda pathway failed. Falling back to S3.")
+            log.warning("Lambda pathway failed. Falling back to S3.")
             s3_ok = fetch_from_s3(session, bucket, key, out_file)
 
     return lambda_ok, s3_ok
@@ -359,7 +366,7 @@ def main() -> None:
 
     for proxy_addr in args.proxy:
         proxy_url = f"http://{proxy_addr}"
-        print(f"\nTrying proxy: {proxy_url}")
+        log.info("Trying proxy: %s", proxy_url)
         os.environ["HTTP_PROXY"] = proxy_url
         os.environ["HTTPS_PROXY"] = proxy_url
         lambda_ok, s3_ok = attempt_fetch(
@@ -376,7 +383,7 @@ def main() -> None:
     if not any(ok for ok in (lambda_ok, s3_ok) if ok is not None):
         # No proxy succeeded (or no proxies were provided); run directly.
         if args.proxy:
-            print("\nAll proxies failed. Attempting direct connection.")
+            log.warning("All proxies failed. Attempting direct connection.")
         lambda_ok, s3_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
             lambda_only, s3_only,
@@ -388,31 +395,31 @@ def main() -> None:
 
     attempted = [ok for ok in (lambda_ok, s3_ok) if ok is not None]
     if not any(attempted):
-        print(
-            "\nERROR: All attempted pathways failed. No config was saved.",
-            file=sys.stderr,
-        )
+        log.error("All attempted pathways failed. No config was saved.")
         sys.exit(1)
 
     # Summarise pathway outcomes.
-    print()
     if lambda_ok is not None:
-        print(f"Lambda pathway: {'OK' if lambda_ok else 'FAILED (see errors above)'}")
+        if lambda_ok:
+            log.info("Lambda pathway: OK")
+        else:
+            log.error("Lambda pathway: FAILED (see errors above)")
     if s3_ok is not None:
-        print(f"S3 pathway:     {'OK' if s3_ok     else 'FAILED (see errors above)'}")
+        if s3_ok:
+            log.info("S3 pathway: OK")
+        else:
+            log.error("S3 pathway: FAILED (see errors above)")
 
     # ------------------------------------------------------------------
     # Validate the single output file (post-run summary; not a retry gate).
     # ------------------------------------------------------------------
 
-    print()
     if not validate_config(out_file):
         sys.exit(1)
 
-    print()
-    print(f"Config passed validation: {out_file}")
-    print(f"Run inside dev container to fully validate:")
-    print(f"  sing-box check -c {out_file}")
+    log.info("Config passed validation: %s", out_file)
+    log.info("Run inside dev container to fully validate:")
+    log.info("  sing-box check -c %s", out_file)
 
 
 if __name__ == "__main__":
