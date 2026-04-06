@@ -23,11 +23,25 @@
       "type": "socks",
       "listen": "0.0.0.0",
       "listen_port": 2082
+    },
+    {
+      "tag": "external-http",
+      "type": "http",
+      "listen": "0.0.0.0",
+      "listen_port": 2083
+    },
+    {
+      "tag": "external-socks",
+      "type": "socks",
+      "listen": "0.0.0.0",
+      "listen_port": 2084
     }
   ],
   "route": {
     "rules": [
-      { "inbound": "test-proxy", "outbound": "test-proxy" }
+      { "inbound": "test-proxy", "outbound": "test-proxy" },
+      { "inbound": "external-http", "outbound": "direct" },
+      { "inbound": "external-socks", "outbound": "direct" }
     ],
     "final": "main-proxy",
     "auto_detect_interface": true
