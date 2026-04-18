@@ -42,6 +42,15 @@ Parameters:
       Visible to anyone with cloudformation:DescribeStacks on this account.
 
 # ---------------------------------------------------------------------------
+# Conditions
+# ---------------------------------------------------------------------------
+Conditions:
+
+  # Gates resources that should only exist in the prod stack (e.g. the
+  # hourly schedule). dev and stg stacks skip these resources entirely.
+  IsProd: !Equals [!Ref Env, prod]
+
+# ---------------------------------------------------------------------------
 # Resources
 # ---------------------------------------------------------------------------
 Resources:
@@ -153,6 +162,35 @@ Resources:
           RESOLVE_IPS: "true"
     DependsOn:
       - LambdaExecutionRole
+
+  # -------------------------------------------------------------------------
+  # EventBridge -- hourly schedule (prod only)
+  # Triggers the Lambda at :30 every hour UTC so the generated config stays
+  # fresh as a safety net for consumers that can read S3 but cannot invoke
+  # Lambda directly. The consumer typically invokes near :00; the :30 offset
+  # avoids racing with that.
+  # Gated on IsProd -- dev and stg stacks do not create these resources.
+  # -------------------------------------------------------------------------
+  ScheduleRule:
+    Type: AWS::Events::Rule
+    Condition: IsProd
+    Properties:
+      Name: !Sub "${ProjectName}-${Env}-config-generator-schedule"
+      Description: Hourly trigger for the config generator Lambda.
+      ScheduleExpression: cron(30 * * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: ConfigGeneratorTarget
+          Arn: !GetAtt ConfigGeneratorFunction.Arn
+
+  ScheduleInvokePermission:
+    Type: AWS::Lambda::Permission
+    Condition: IsProd
+    Properties:
+      FunctionName: !GetAtt ConfigGeneratorFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt ScheduleRule.Arn
 
   # -------------------------------------------------------------------------
   # CloudWatch Alarm -- invocation spike
