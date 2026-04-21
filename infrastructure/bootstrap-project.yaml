@@ -134,6 +134,12 @@ Resources:
                   - lambda:UpdateFunctionConfiguration
                   - lambda:PutFunctionConcurrency
                   - lambda:TagResource
+                  # AddPermission/RemovePermission/GetPolicy are required for
+                  # AWS::Lambda::Permission resources (e.g. the EventBridge
+                  # schedule's invoke permission).
+                  - lambda:AddPermission
+                  - lambda:RemovePermission
+                  - lambda:GetPolicy
                 # Wildcard covers all current and future Lambda functions for
                 # this project across all environments.
                 Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-*"
@@ -147,6 +153,19 @@ Resources:
                 # alarm name prefix is not supported in ARN form, so Resource: *
                 # is used here. The action set is narrow enough to be safe.
                 Resource: "*"
+              - Sid: EventBridge
+                Effect: Allow
+                Action:
+                  - events:PutRule
+                  - events:DeleteRule
+                  - events:DescribeRule
+                  - events:PutTargets
+                  - events:RemoveTargets
+                  - events:ListTargetsByRule
+                  - events:TagResource
+                # Covers the schedule rule and any future EventBridge rules
+                # for this project across all environments.
+                Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/${ProjectName}-*"
 
   # -------------------------------------------------------------------------
   # IAM -- Deployer policy

@@ -42,13 +42,31 @@ Parameters:
       Visible to anyone with cloudformation:DescribeStacks on this account.
 
 # ---------------------------------------------------------------------------
+# Mappings
+# ---------------------------------------------------------------------------
+Mappings:
+
+  # Per-environment toggles. Edit these to change per-env behavior without
+  # touching the Conditions block or resource definitions.
+  #   Scheduled -- whether the hourly Lambda schedule is created in this env.
+  #                Set to "true" to enable, "false" to disable. Redeploy the
+  #                corresponding stack for the change to take effect.
+  EnvSchedule:
+    dev:
+      Scheduled: "false"
+    stg:
+      Scheduled: "true"
+    prod:
+      Scheduled: "true"
+
+# ---------------------------------------------------------------------------
 # Conditions
 # ---------------------------------------------------------------------------
 Conditions:
 
-  # Gates resources that should only exist in the prod stack (e.g. the
-  # hourly schedule). dev and stg stacks skip these resources entirely.
-  IsProd: !Equals [!Ref Env, prod]
+  # Gates the hourly schedule resources. Driven by the EnvSchedule mapping
+  # above -- flip the mapping value to toggle the schedule per environment.
+  IsScheduled: !Equals [!FindInMap [EnvSchedule, !Ref Env, Scheduled], "true"]
 
 # ---------------------------------------------------------------------------
 # Resources
@@ -169,11 +187,12 @@ Resources:
   # fresh as a safety net for consumers that can read S3 but cannot invoke
   # Lambda directly. The consumer typically invokes near :00; the :30 offset
   # avoids racing with that.
-  # Gated on IsProd -- dev and stg stacks do not create these resources.
+  # Gated on IsScheduled -- envs with Scheduled="false" in the EnvSchedule
+  # mapping skip these resources entirely.
   # -------------------------------------------------------------------------
   ScheduleRule:
     Type: AWS::Events::Rule
-    Condition: IsProd
+    Condition: IsScheduled
     Properties:
       Name: !Sub "${ProjectName}-${Env}-config-generator-schedule"
       Description: Hourly trigger for the config generator Lambda.
@@ -185,7 +204,7 @@ Resources:
 
   ScheduleInvokePermission:
     Type: AWS::Lambda::Permission
-    Condition: IsProd
+    Condition: IsScheduled
     Properties:
       FunctionName: !GetAtt ConfigGeneratorFunction.Arn
       Action: lambda:InvokeFunction
