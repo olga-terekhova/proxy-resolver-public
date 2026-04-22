@@ -28,6 +28,8 @@ REQUIRED_VARS=(
     AWS_SECRET_ACCESS_KEY
     AWS_DEFAULT_REGION
     AWS_ACCOUNT_ID
+    ROUTE53_CROSS_ACCOUNT_ROLE_ARN
+    ROUTE53_HOSTED_ZONE_ID
 )
 
 for var in "${REQUIRED_VARS[@]}"; do
@@ -109,6 +111,8 @@ PARAMETER_OVERRIDES=(
     "ParameterKey=TeamName,ParameterValue=${TEAM_NAME}"
     "ParameterKey=Env,ParameterValue=${ENV}"
     "ParameterKey=ProxyListUrl,ParameterValue=${PROXY_LIST_URL}"
+    "ParameterKey=Route53CrossAccountRoleArn,ParameterValue=${ROUTE53_CROSS_ACCOUNT_ROLE_ARN}"
+    "ParameterKey=Route53HostedZoneId,ParameterValue=${ROUTE53_HOSTED_ZONE_ID}"
 )
 
 TEMPLATE_PATH="file:///workspace/infrastructure/operational.yaml"

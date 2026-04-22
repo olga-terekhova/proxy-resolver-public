@@ -147,6 +147,8 @@ services:
       - PROJECT_NAME=${PROJECT_NAME}
       - TEAM_NAME=${TEAM_NAME}
       - PROXY_LIST_URL=${PROXY_LIST_URL}
+      - ROUTE53_CROSS_ACCOUNT_ROLE_ARN=${ROUTE53_CROSS_ACCOUNT_ROLE_ARN}
+      - ROUTE53_HOSTED_ZONE_ID=${ROUTE53_HOSTED_ZONE_ID}
     stdin_open: true
     tty: true
     command: bash

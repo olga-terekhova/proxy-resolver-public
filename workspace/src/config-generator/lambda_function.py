@@ -115,6 +115,84 @@ def handler(event, context):
         logger.info("Config uploaded to s3://%s/%s", bucket, key)
 
     # ------------------------------------------------------------------
+    # 6b. Route 53 cross-account assume-role diagnostic
+    #
+    # Verifies the end-to-end cross-account chain:
+    #   (a) this role can assume the Account 2 role (STS trust ok),
+    #   (b) the Account 2 role can list records in the hosted zone
+    #       (Account 2 permissions policy ok).
+    # Read-only. Does not modify any DNS records.
+    # Errors are logged but do not fail the invocation -- config
+    # generation is the primary job and must complete regardless.
+    # TODO: replace with real TXT record management once verified.
+    # ------------------------------------------------------------------
+    role_arn = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
+    hosted_zone_id = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
+
+    if not role_arn:
+        logger.warning(
+            "ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 check."
+        )
+    elif not hosted_zone_id:
+        logger.warning(
+            "ROUTE53_HOSTED_ZONE_ID not set; skipping Route 53 check."
+        )
+    else:
+        try:
+            import boto3  # already imported above if S3 upload ran; cheap re-import
+            from botocore.exceptions import ClientError
+
+            sts = boto3.client("sts")
+            assumed = sts.assume_role(
+                RoleArn=role_arn,
+                RoleSessionName="config-generator-route53-check",
+            )
+
+            creds = assumed["Credentials"]
+            assumed_user = assumed["AssumedRoleUser"]
+            logger.info(
+                "Assumed role OK: arn=%s id=%s expires=%s",
+                assumed_user["Arn"],
+                assumed_user["AssumedRoleId"],
+                creds["Expiration"].isoformat(),
+            )
+
+            route53 = boto3.client(
+                "route53",
+                aws_access_key_id=creds["AccessKeyId"],
+                aws_secret_access_key=creds["SecretAccessKey"],
+                aws_session_token=creds["SessionToken"],
+            )
+
+            records = route53.list_resource_record_sets(
+                HostedZoneId=hosted_zone_id,
+                MaxItems="100",
+            )
+            record_count = len(records.get("ResourceRecordSets", []))
+            logger.info(
+                "Route 53 check OK: listed %d record(s) in hosted zone %s.",
+                record_count,
+                hosted_zone_id,
+            )
+        except ClientError as exc:
+            # ClientError covers both STS and Route 53 API errors. The error
+            # code tells you which link in the chain failed:
+            #   AccessDenied on AssumeRole  -> trust policy in Account 2
+            #   AccessDenied on Route 53    -> permissions policy in Account 2
+            #   NoSuchHostedZone            -> wrong ROUTE53_HOSTED_ZONE_ID
+            logger.error(
+                "Route 53 cross-account check failed: %s",
+                exc,
+                exc_info=True,
+            )
+        except Exception as exc:
+            logger.error(
+                "Unexpected error during Route 53 cross-account check: %s",
+                exc,
+                exc_info=True,
+            )
+            
+    # ------------------------------------------------------------------
     # 7. Return result summary
     # ------------------------------------------------------------------
     return {

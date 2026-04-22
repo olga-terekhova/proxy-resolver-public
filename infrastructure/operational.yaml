@@ -4,6 +4,8 @@ Description: >
   Deployed once per environment (dev, prod, staging) by the deployer user.
   Contains all environment-scoped resources: data bucket, Lambda function,
   execution role and policy, CloudWatch alarm, config-consumer user and policy.
+  The Lambda also manages TXT records in a Route 53 hosted zone owned by a
+  separate AWS account, via an sts:AssumeRole call into that account's role.
   IMPORTANT: ProjectName and TeamName must be lowercase strings.
   S3 bucket names are lowercase-only; mixed-case values will cause
   bucket creation to fail.
@@ -40,6 +42,24 @@ Parameters:
       URL the Lambda downloads the proxy link list from.
       Passed at deploy time; not stored in source control.
       Visible to anyone with cloudformation:DescribeStacks on this account.
+
+  Route53CrossAccountRoleArn:
+    Type: String
+    NoEcho: true
+    Description: >
+      ARN of the IAM role in the Route 53-owning account that this Lambda
+      assumes at runtime to manage TXT records. The role's trust policy
+      must allow this stack's Lambda execution role to assume it.
+      Format: arn:aws:iam::<AccountId>:role/<RoleName>.
+      Required; no default so the value is never committed to source control.
+
+  Route53HostedZoneId:
+    Type: String
+    NoEcho: true
+    Description: >
+      Route 53 hosted zone ID (without the /hostedzone/ prefix) in the
+      cross-account owner where the Lambda will manage TXT records.
+      Required; no default so the value is never committed to source control.
 
 # ---------------------------------------------------------------------------
 # Mappings
@@ -106,7 +126,9 @@ Resources:
 
   # -------------------------------------------------------------------------
   # IAM -- Lambda execution policy
-  # Grants the Lambda execution role read/write access to the data bucket.
+  # Grants the Lambda execution role:
+  #   - read/write access to the data bucket
+  #   - permission to assume the cross-account Route 53 role
   # -------------------------------------------------------------------------
   LambdaExecutionPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -121,6 +143,10 @@ Resources:
               - s3:PutObject
               - s3:GetObject
             Resource: !Sub "arn:aws:s3:::${DataBucket}/*"
+          - Sid: AssumeRoute53CrossAccountRole
+            Effect: Allow
+            Action: sts:AssumeRole
+            Resource: !Ref Route53CrossAccountRoleArn
 
   # -------------------------------------------------------------------------
   # IAM -- Lambda execution role
@@ -147,6 +173,8 @@ Resources:
   # Lambda -- config-generator function
   # Downloads the proxy list, parses URIs, resolves IPs, assembles a
   # sing-box config, compresses it, and uploads to the data bucket.
+  # Also manages TXT records in a Route 53 hosted zone in a separate AWS
+  # account, by assuming Route53CrossAccountRoleArn at runtime.
   # Reserved concurrency = 1 limits blast radius if invoked unexpectedly.
   # Source zip must be uploaded to the artifacts bucket before deploying:
   #   {TeamName}-artifacts-{AccountId}-{Region}-an/
@@ -157,8 +185,6 @@ Resources:
   # artifacts bucket S3Bucket field still uses !Sub with AccountId/Region.
   ConfigGeneratorFunction:
     Type: AWS::Lambda::Function
-    DeletionPolicy: Retain
-    UpdateReplacePolicy: Retain
     Properties:
       FunctionName: !Sub "${ProjectName}-${Env}-config-generator"
       Runtime: python3.12
@@ -178,6 +204,8 @@ Resources:
           OUTPUT_S3_KEY: config.json.gz
           PROXY_LIST_URL: !Ref ProxyListUrl
           RESOLVE_IPS: "true"
+          ROUTE53_CROSS_ACCOUNT_ROLE_ARN: !Ref Route53CrossAccountRoleArn
+          ROUTE53_HOSTED_ZONE_ID: !Ref Route53HostedZoneId
     DependsOn:
       - LambdaExecutionRole
 
