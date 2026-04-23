@@ -115,27 +115,30 @@ def handler(event, context):
         logger.info("Config uploaded to s3://%s/%s", bucket, key)
 
     # ------------------------------------------------------------------
-    # 6b. Route 53 cross-account assume-role diagnostic
+    # 6b. Route 53 cross-account TXT record write (diagnostic)
     #
-    # Verifies the end-to-end cross-account chain:
-    #   (a) this role can assume the Account 2 role (STS trust ok),
-    #   (b) the Account 2 role can list records in the hosted zone
-    #       (Account 2 permissions policy ok).
-    # Read-only. Does not modify any DNS records.
+    # Upserts a TXT record txt_0.<ROUTE53_HOSTNAME> with value "text record"
+    # in the cross-account hosted zone, via an assumed role in Account 2.
+    # UPSERT (not CREATE) so repeat invocations are idempotent.
     # Errors are logged but do not fail the invocation -- config
     # generation is the primary job and must complete regardless.
     # TODO: replace with real TXT record management once verified.
     # ------------------------------------------------------------------
     role_arn = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
     hosted_zone_id = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
+    hostname = os.environ.get("ROUTE53_HOSTNAME", "").strip()
 
     if not role_arn:
         logger.warning(
-            "ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 check."
+            "ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 write."
         )
     elif not hosted_zone_id:
         logger.warning(
-            "ROUTE53_HOSTED_ZONE_ID not set; skipping Route 53 check."
+            "ROUTE53_HOSTED_ZONE_ID not set; skipping Route 53 write."
+        )
+    elif not hostname:
+        logger.warning(
+            "ROUTE53_HOSTNAME not set; skipping Route 53 write."
         )
     else:
         try:
@@ -145,7 +148,7 @@ def handler(event, context):
             sts = boto3.client("sts")
             assumed = sts.assume_role(
                 RoleArn=role_arn,
-                RoleSessionName="config-generator-route53-check",
+                RoleSessionName="config-generator-route53-write",
             )
 
             creds = assumed["Credentials"]
@@ -164,34 +167,65 @@ def handler(event, context):
                 aws_session_token=creds["SessionToken"],
             )
 
-            records = route53.list_resource_record_sets(
+            # Record naming and value framing:
+            #   - Full record name is txt_0.<hostname>. Matches the
+            #     txt_*.<hostname> pattern enforced by the Account 2
+            #     role's permissions policy.
+            #   - Route 53 requires TXT values to be wrapped in literal
+            #     double quotes in the API payload. The outer Python
+            #     string delimiters are not the quotes Route 53 sees;
+            #     the inner \" characters are. A DNS client querying
+            #     this record will see: text record (no quotes).
+            record_name = "txt_0.{}".format(hostname)
+            record_value = "\"text record\""
+
+            change_response = route53.change_resource_record_sets(
                 HostedZoneId=hosted_zone_id,
-                MaxItems="100",
+                ChangeBatch={
+                    "Comment": "config-generator diagnostic upsert",
+                    "Changes": [
+                        {
+                            "Action": "UPSERT",
+                            "ResourceRecordSet": {
+                                "Name": record_name,
+                                "Type": "TXT",
+                                "TTL": 60,
+                                "ResourceRecords": [
+                                    {"Value": record_value},
+                                ],
+                            },
+                        },
+                    ],
+                },
             )
-            record_count = len(records.get("ResourceRecordSets", []))
+            change_info = change_response["ChangeInfo"]
             logger.info(
-                "Route 53 check OK: listed %d record(s) in hosted zone %s.",
-                record_count,
-                hosted_zone_id,
+                "Route 53 UPSERT submitted: name=%s type=TXT change_id=%s status=%s",
+                record_name,
+                change_info["Id"],
+                change_info["Status"],
             )
         except ClientError as exc:
             # ClientError covers both STS and Route 53 API errors. The error
             # code tells you which link in the chain failed:
-            #   AccessDenied on AssumeRole  -> trust policy in Account 2
-            #   AccessDenied on Route 53    -> permissions policy in Account 2
-            #   NoSuchHostedZone            -> wrong ROUTE53_HOSTED_ZONE_ID
+            #   AccessDenied on AssumeRole         -> trust policy in Account 2
+            #   AccessDenied on ChangeRRSets       -> permissions policy in
+            #                                         Account 2 (check the
+            #                                         name/type conditions)
+            #   NoSuchHostedZone                   -> wrong ROUTE53_HOSTED_ZONE_ID
+            #   InvalidChangeBatch                 -> malformed value or name
             logger.error(
-                "Route 53 cross-account check failed: %s",
+                "Route 53 cross-account write failed: %s",
                 exc,
                 exc_info=True,
             )
         except Exception as exc:
             logger.error(
-                "Unexpected error during Route 53 cross-account check: %s",
+                "Unexpected error during Route 53 cross-account write: %s",
                 exc,
                 exc_info=True,
             )
-            
+
     # ------------------------------------------------------------------
     # 7. Return result summary
     # ------------------------------------------------------------------

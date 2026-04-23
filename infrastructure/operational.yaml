@@ -60,7 +60,16 @@ Parameters:
       Route 53 hosted zone ID (without the /hostedzone/ prefix) in the
       cross-account owner where the Lambda will manage TXT records.
       Required; no default so the value is never committed to source control.
-
+  
+  Route53Hostname:
+    Type: String
+    NoEcho: true
+    Description: >
+      Domain name under which the Lambda manages TXT records in the
+      cross-account hosted zone. Records are named txt_N.<hostname>,
+      which must match the name pattern allowed by the Account 2 role's
+      permissions policy.
+      Required; no default so the value is never committed to source control.
 # ---------------------------------------------------------------------------
 # Mappings
 # ---------------------------------------------------------------------------
@@ -206,6 +215,7 @@ Resources:
           RESOLVE_IPS: "true"
           ROUTE53_CROSS_ACCOUNT_ROLE_ARN: !Ref Route53CrossAccountRoleArn
           ROUTE53_HOSTED_ZONE_ID: !Ref Route53HostedZoneId
+          ROUTE53_HOSTNAME: !Ref Route53Hostname
     DependsOn:
       - LambdaExecutionRole
 
