@@ -1,0 +1,334 @@
+"""
+dns_writer.py
+
+Cross-account TXT record writer for Route 53.
+
+A single ASCII message is distributed across multiple TXT records named
+txt_0.<hostname>, txt_1.<hostname>, ..., one record per outer chunk.
+Consumers query each record by name as a separate DNS lookup and
+concatenate the chunks in index order.
+
+Single responsibility: TXT record management for a single hosted zone in a
+target AWS account, accessed via STS AssumeRole. The module owns the
+naming convention (txt_N), two-tier chunking (outer chunks per record,
+inner sub-strings within each record's value), and the
+list-then-delete-then-insert flow. The caller supplies validated,
+non-empty inputs.
+
+Operational outcomes are logged (CloudWatch when running in Lambda) and
+returned as a quad-state string so the caller can include them in its
+response payload without parsing logs.
+
+Programmatic usage:
+    import dns_writer
+
+    state = dns_writer.write_message(
+        message="hello world",
+        role_arn="arn:aws:iam::222222222222:role/route53-writer",
+        hostname="proxy.example.com",
+        hosted_zone_id="Z1234567890ABC",
+    )
+    # state in {"ok", "failed_at_init", "failed_at_delete", "failed_at_insert"}
+"""
+
+import logging
+import re
+from typing import Any, Literal
+
+import boto3
+
+
+logger = logging.getLogger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Constants
+# ---------------------------------------------------------------------------
+
+# Per-record content budget in bytes. Sized to leave headroom under
+# Route 53's per-ChangeBatch character limit (~32 KB) given that DELETE
+# batches also carry the old record values.
+_OUTER_CHUNK_BYTES = 4000
+
+# DNS protocol limit on each <character-string> within a TXT record value.
+# Each outer chunk is split into sub-strings of this size and joined as
+# "sub1" "sub2" ... "subN" in the API payload.
+_INNER_SUBSTRING_BYTES = 255
+
+# TTL for the TXT records, in seconds. Short TTL keeps stale-message
+# windows brief if the message is rewritten.
+_RECORD_TTL = 60
+
+_SESSION_NAME = "dns-writer"
+
+
+WriteState = Literal[
+    "ok", "failed_at_init", "failed_at_delete", "failed_at_insert"
+]
+
+
+# ---------------------------------------------------------------------------
+# Public function
+# ---------------------------------------------------------------------------
+
+def write_message(
+    message: str,
+    role_arn: str,
+    hostname: str,
+    hosted_zone_id: str,
+) -> WriteState:
+    """
+    Publish *message* into Route 53 as a set of TXT records.
+
+    Flow:
+      1. Assume *role_arn* via STS and build a Route 53 client.
+      2. List existing txt_*.<hostname> TXT records.
+      3. Submit a DELETE batch for the existing records (if any).
+      4. Submit an UPSERT batch for the new chunked records (if message
+         is non-empty).
+
+    Empty *message* triggers clear-only behavior: existing txt_* records
+    are deleted, no new records are written. Returns "ok" on success.
+
+    Parameters
+    ----------
+    message:
+        Hard-ASCII content to publish (e.g., base64 plus a few extra
+        ASCII characters); the caller is responsible for encoding.
+        Empty string means "clear all txt_*.<hostname> records; write
+        nothing."
+    role_arn:
+        ARN of the IAM role to assume in the target account. Must be
+        non-empty (caller validates).
+    hostname:
+        DNS hostname under which the chunked records live. Records are
+        named txt_0.<hostname>, txt_1.<hostname>, ... Must be non-empty.
+    hosted_zone_id:
+        Route 53 hosted zone ID in the target account. Must be non-empty.
+
+    Returns
+    -------
+    One of:
+      "ok"               - all phases succeeded; zone reflects the new
+                           message (or is empty, if message was "").
+      "failed_at_init"   - STS AssumeRole or Route 53 client construction
+                           failed; zone unchanged.
+      "failed_at_delete" - List of existing records or the DELETE batch
+                           failed; zone unchanged.
+      "failed_at_insert" - DELETE batch succeeded but the UPSERT batch
+                           failed; zone is empty of txt_* records.
+    """
+    route53 = _assume_role_and_build_client(role_arn)
+    if route53 is None:
+        return "failed_at_init"
+
+    try:
+        existing = _list_existing_txt_records(route53, hosted_zone_id, hostname)
+    except Exception as exc:
+        logger.error(
+            "Failed to list txt_*.%s records in zone %s: %s",
+            hostname, hosted_zone_id, exc, exc_info=True,
+        )
+        return "failed_at_delete"
+
+    logger.info(
+        "Found %d existing txt_*.%s record(s) in zone %s.",
+        len(existing), hostname, hosted_zone_id,
+    )
+
+    if existing:
+        try:
+            route53.change_resource_record_sets(
+                HostedZoneId=hosted_zone_id,
+                ChangeBatch={
+                    "Comment": "dns_writer: clearing previous txt_* records",
+                    "Changes": _build_delete_changes(existing),
+                },
+            )
+        except Exception as exc:
+            logger.error(
+                "Failed to delete txt_*.%s records in zone %s: %s",
+                hostname, hosted_zone_id, exc, exc_info=True,
+            )
+            return "failed_at_delete"
+        logger.info(
+            "Deleted %d txt_*.%s record(s) in zone %s.",
+            len(existing), hostname, hosted_zone_id,
+        )
+
+    if not message:
+        return "ok"
+
+    chunks = _chunk_message(message)
+    try:
+        route53.change_resource_record_sets(
+            HostedZoneId=hosted_zone_id,
+            ChangeBatch={
+                "Comment": "dns_writer: writing new txt_* records",
+                "Changes": _build_upsert_changes(chunks, hostname),
+            },
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to upsert txt_*.%s records in zone %s: %s",
+            hostname, hosted_zone_id, exc, exc_info=True,
+        )
+        return "failed_at_insert"
+
+    logger.info(
+        "Upserted %d txt_*.%s record(s) in zone %s.",
+        len(chunks), hostname, hosted_zone_id,
+    )
+    return "ok"
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _assume_role_and_build_client(role_arn: str) -> Any | None:
+    """
+    Assume *role_arn* via STS and build a Route 53 client with the
+    returned credentials. Returns None and logs on failure.
+    """
+    try:
+        sts = boto3.client("sts")
+        assumed = sts.assume_role(
+            RoleArn=role_arn,
+            RoleSessionName=_SESSION_NAME,
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to assume role %s: %s", role_arn, exc, exc_info=True,
+        )
+        return None
+
+    creds = assumed["Credentials"]
+    user = assumed["AssumedRoleUser"]
+    logger.info(
+        "Assumed role OK: arn=%s id=%s expires=%s",
+        user["Arn"], user["AssumedRoleId"], creds["Expiration"].isoformat(),
+    )
+
+    try:
+        return boto3.client(
+            "route53",
+            aws_access_key_id=creds["AccessKeyId"],
+            aws_secret_access_key=creds["SecretAccessKey"],
+            aws_session_token=creds["SessionToken"],
+        )
+    except Exception as exc:
+        logger.error(
+            "Failed to construct Route 53 client: %s", exc, exc_info=True,
+        )
+        return None
+
+
+def _list_existing_txt_records(
+    client: Any,
+    hosted_zone_id: str,
+    hostname: str,
+) -> list[dict]:
+    """
+    Page through the hosted zone and return every TXT record whose name
+    matches `txt_<digits>.<hostname>`. Route 53 returns names in
+    canonical FQDN form (with a trailing dot); the matcher tolerates
+    that.
+    """
+    matched: list[dict] = []
+    kwargs: dict = {"HostedZoneId": hosted_zone_id}
+    while True:
+        response = client.list_resource_record_sets(**kwargs)
+        for record in response["ResourceRecordSets"]:
+            if record["Type"] != "TXT":
+                continue
+            if _is_managed_record_name(record["Name"], hostname):
+                matched.append(record)
+        if not response.get("IsTruncated"):
+            break
+        kwargs = {
+            "HostedZoneId": hosted_zone_id,
+            "StartRecordName": response["NextRecordName"],
+            "StartRecordType": response["NextRecordType"],
+        }
+        if "NextRecordIdentifier" in response:
+            kwargs["StartRecordIdentifier"] = response["NextRecordIdentifier"]
+    return matched
+
+
+def _is_managed_record_name(name: str, hostname: str) -> bool:
+    """
+    True if *name* has the form `txt_<digits>.<hostname>` (with optional
+    trailing dot on either side; Route 53 returns FQDN form).
+    """
+    bare_name = name.rstrip(".")
+    bare_host = hostname.rstrip(".")
+    suffix = "." + bare_host
+    if not bare_name.endswith(suffix):
+        return False
+    label = bare_name[: -len(suffix)]
+    return bool(re.fullmatch(r"txt_\d+", label))
+
+
+def _chunk_message(message: str) -> list[str]:
+    """
+    Split *message* into outer chunks of at most _OUTER_CHUNK_BYTES.
+
+    The input is hard-ASCII (per the public contract) so byte length
+    and string length are equal -- naive string slicing is byte-correct.
+    """
+    return [
+        message[i : i + _OUTER_CHUNK_BYTES]
+        for i in range(0, len(message), _OUTER_CHUNK_BYTES)
+    ]
+
+
+def _format_txt_value(chunk: str) -> str:
+    """
+    Format an outer chunk as a Route 53 TXT record Value field.
+
+    Route 53 expects TXT values expressed as one or more
+    <character-string>s, each up to 255 bytes, wrapped in literal
+    double quotes. A resolver concatenates the sub-strings when the
+    record is queried, so the on-wire DNS reply contains the original
+    chunk content with no quotes or separators.
+
+    Format: "sub1" "sub2" ... "subN"
+    """
+    parts = [
+        chunk[i : i + _INNER_SUBSTRING_BYTES]
+        for i in range(0, len(chunk), _INNER_SUBSTRING_BYTES)
+    ]
+    return " ".join(f'"{p}"' for p in parts)
+
+
+def _build_delete_changes(existing: list[dict]) -> list[dict]:
+    """
+    One DELETE change per existing record. Route 53 DELETE requires the
+    ResourceRecordSet to match the live record exactly on
+    Name/Type/TTL/Values, so each record dict from
+    list_resource_record_sets is reused unchanged.
+    """
+    return [
+        {"Action": "DELETE", "ResourceRecordSet": record}
+        for record in existing
+    ]
+
+
+def _build_upsert_changes(chunks: list[str], hostname: str) -> list[dict]:
+    """
+    One UPSERT change per chunk, named by position: txt_0.<hostname>,
+    txt_1.<hostname>, ...
+    """
+    return [
+        {
+            "Action": "UPSERT",
+            "ResourceRecordSet": {
+                "Name": f"txt_{i}.{hostname}",
+                "Type": "TXT",
+                "TTL": _RECORD_TTL,
+                "ResourceRecords": [{"Value": _format_txt_value(chunk)}],
+            },
+        }
+        for i, chunk in enumerate(chunks)
+    ]

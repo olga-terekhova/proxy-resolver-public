@@ -29,7 +29,10 @@ import json
 import logging
 import os
 
+import boto3
+
 from config_assembler import assemble_config
+import dns_writer
 from link_fetcher import FetchError, fetch_links
 import proxy_parser
 
@@ -103,7 +106,6 @@ def handler(event, context):
     # ------------------------------------------------------------------
     bucket = os.environ.get("OUTPUT_S3_BUCKET", "").strip()
     if bucket:
-        import boto3  # only imported when S3 upload is requested
         key = os.environ.get("OUTPUT_S3_KEY", "config.json.gz").strip()
         s3 = boto3.client("s3")
         s3.put_object(
@@ -113,119 +115,31 @@ def handler(event, context):
             ContentType="application/gzip",
         )
         logger.info("Config uploaded to s3://%s/%s", bucket, key)
-
-    # ------------------------------------------------------------------
-    # 7. Route 53 cross-account TXT record write (diagnostic)
-    #
-    # Upserts a TXT record txt_0.<ROUTE53_HOSTNAME> with value "text record"
-    # in the cross-account hosted zone, via an assumed role in Account 2.
-    # UPSERT (not CREATE) so repeat invocations are idempotent.
-    # Errors are logged but do not fail the invocation -- config
-    # generation is the primary job and must complete regardless.
-    # TODO: replace with real TXT record management once verified.
-    # ------------------------------------------------------------------
     
-    role_arn = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
+    # ------------------------------------------------------------------
+    # 7. Route 53 cross-account TXT record write
+    # ------------------------------------------------------------------
+    role_arn       = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
     hosted_zone_id = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
-    hostname = os.environ.get("ROUTE53_HOSTNAME", "").strip()
+    hostname       = os.environ.get("ROUTE53_HOSTNAME", "").strip()
 
     if not role_arn:
-        logger.warning(
-            "ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 write."
-        )
+        logger.warning("ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 write.")
+        dns_state = "skipped"
     elif not hosted_zone_id:
-        logger.warning(
-            "ROUTE53_HOSTED_ZONE_ID not set; skipping Route 53 write."
-        )
+        logger.warning("ROUTE53_HOSTED_ZONE_ID not set; skipping Route 53 write.")
+        dns_state = "skipped"
     elif not hostname:
-        logger.warning(
-            "ROUTE53_HOSTNAME not set; skipping Route 53 write."
-        )
+        logger.warning("ROUTE53_HOSTNAME not set; skipping Route 53 write.")
+        dns_state = "skipped"
     else:
-        try:
-            import boto3  # already imported above if S3 upload ran; cheap re-import
-            from botocore.exceptions import ClientError
-
-            sts = boto3.client("sts")
-            assumed = sts.assume_role(
-                RoleArn=role_arn,
-                RoleSessionName="config-generator-route53-write",
-            )
-
-            creds = assumed["Credentials"]
-            assumed_user = assumed["AssumedRoleUser"]
-            logger.info(
-                "Assumed role OK: arn=%s id=%s expires=%s",
-                assumed_user["Arn"],
-                assumed_user["AssumedRoleId"],
-                creds["Expiration"].isoformat(),
-            )
-
-            route53 = boto3.client(
-                "route53",
-                aws_access_key_id=creds["AccessKeyId"],
-                aws_secret_access_key=creds["SecretAccessKey"],
-                aws_session_token=creds["SessionToken"],
-            )
-
-            # Record naming and value framing:
-            #   - Full record name is txt_0.<hostname>. Matches the
-            #     txt_*.<hostname> pattern enforced by the Account 2
-            #     role's permissions policy.
-            #   - Route 53 requires TXT values to be wrapped in literal
-            #     double quotes in the API payload. The outer Python
-            #     string delimiters are not the quotes Route 53 sees;
-            #     the inner \" characters are. A DNS client querying
-            #     this record will see: text record (no quotes).
-            record_name = "txt_0.{}".format(hostname)
-            record_value = "\"text record\""
-
-            change_response = route53.change_resource_record_sets(
-                HostedZoneId=hosted_zone_id,
-                ChangeBatch={
-                    "Comment": "config-generator diagnostic upsert",
-                    "Changes": [
-                        {
-                            "Action": "UPSERT",
-                            "ResourceRecordSet": {
-                                "Name": record_name,
-                                "Type": "TXT",
-                                "TTL": 60,
-                                "ResourceRecords": [
-                                    {"Value": record_value},
-                                ],
-                            },
-                        },
-                    ],
-                },
-            )
-            change_info = change_response["ChangeInfo"]
-            logger.info(
-                "Route 53 UPSERT submitted: name=%s type=TXT change_id=%s status=%s",
-                record_name,
-                change_info["Id"],
-                change_info["Status"],
-            )
-        except ClientError as exc:
-            # ClientError covers both STS and Route 53 API errors. The error
-            # code tells you which link in the chain failed:
-            #   AccessDenied on AssumeRole         -> trust policy in Account 2
-            #   AccessDenied on ChangeRRSets       -> permissions policy in
-            #                                         Account 2 (check the
-            #                                         name/type conditions)
-            #   NoSuchHostedZone                   -> wrong ROUTE53_HOSTED_ZONE_ID
-            #   InvalidChangeBatch                 -> malformed value or name
-            logger.error(
-                "Route 53 cross-account write failed: %s",
-                exc,
-                exc_info=True,
-            )
-        except Exception as exc:
-            logger.error(
-                "Unexpected error during Route 53 cross-account write: %s",
-                exc,
-                exc_info=True,
-            )
+        dns_state = dns_writer.write_message(
+            message="text record",
+            role_arn=role_arn,
+            hostname=hostname,
+            hosted_zone_id=hosted_zone_id,
+        )
+        logger.info("Route 53 write result: %s", dns_state)
 
     # ------------------------------------------------------------------
     # 8. Return result summary
@@ -234,6 +148,7 @@ def handler(event, context):
         "status":          "ok",
         "outbounds_count": len(result.outbounds),
         "rejected_count":  len(result.rejected),
+        "dns_state":       dns_state,   # "skipped" | "ok" | "failed_at_init" | "failed_at_delete" | "failed_at_insert"
         # Compressed and base64-encoded so the JSON response stays valid.
         # Decode: gzip.decompress(base64.b64decode(payload["config_gz_b64"]))
         "config_gz_b64":   config_gz_b64,
