@@ -115,7 +115,7 @@ def handler(event, context):
         logger.info("Config uploaded to s3://%s/%s", bucket, key)
 
     # ------------------------------------------------------------------
-    # 6b. Route 53 cross-account TXT record write (diagnostic)
+    # 7. Route 53 cross-account TXT record write (diagnostic)
     #
     # Upserts a TXT record txt_0.<ROUTE53_HOSTNAME> with value "text record"
     # in the cross-account hosted zone, via an assumed role in Account 2.
@@ -124,6 +124,7 @@ def handler(event, context):
     # generation is the primary job and must complete regardless.
     # TODO: replace with real TXT record management once verified.
     # ------------------------------------------------------------------
+    
     role_arn = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
     hosted_zone_id = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
     hostname = os.environ.get("ROUTE53_HOSTNAME", "").strip()
@@ -227,7 +228,7 @@ def handler(event, context):
             )
 
     # ------------------------------------------------------------------
-    # 7. Return result summary
+    # 8. Return result summary
     # ------------------------------------------------------------------
     return {
         "status":          "ok",
