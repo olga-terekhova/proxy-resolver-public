@@ -119,9 +119,10 @@ def handler(event, context):
     # ------------------------------------------------------------------
     # 7. Route 53 cross-account TXT record write
     # ------------------------------------------------------------------
-    role_arn       = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
-    hosted_zone_id = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
-    hostname       = os.environ.get("ROUTE53_HOSTNAME", "").strip()
+    role_arn           = os.environ.get("ROUTE53_CROSS_ACCOUNT_ROLE_ARN", "").strip()
+    hosted_zone_id     = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
+    hostname           = os.environ.get("ROUTE53_HOSTNAME", "").strip()
+    shared_secret_hex  = os.environ.get("SHARED_SECRET_HEX", "").strip() or None
 
     if not role_arn:
         logger.warning("ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 write.")
@@ -138,6 +139,7 @@ def handler(event, context):
             role_arn=role_arn,
             hostname=hostname,
             hosted_zone_id=hosted_zone_id,
+            shared_secret_hex=shared_secret_hex,
         )
         logger.info("Route 53 write result: %s", dns_state)
 

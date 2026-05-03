@@ -31,7 +31,7 @@ REQUIRED_VARS=(
     ROUTE53_CROSS_ACCOUNT_ROLE_ARN
     ROUTE53_HOSTED_ZONE_ID
     ROUTE53_HOSTNAME
-
+    SHARED_SECRET_HEX
 )
 
 for var in "${REQUIRED_VARS[@]}"; do
@@ -116,6 +116,7 @@ PARAMETER_OVERRIDES=(
     "ParameterKey=Route53CrossAccountRoleArn,ParameterValue=${ROUTE53_CROSS_ACCOUNT_ROLE_ARN}"
     "ParameterKey=Route53HostedZoneId,ParameterValue=${ROUTE53_HOSTED_ZONE_ID}"
     "ParameterKey=Route53Hostname,ParameterValue=${ROUTE53_HOSTNAME}"
+    "ParameterKey=SharedSecretHex,ParameterValue=${SHARED_SECRET_HEX}"
 )
 
 TEMPLATE_PATH="file:///workspace/infrastructure/operational.yaml"

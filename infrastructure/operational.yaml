@@ -70,6 +70,15 @@ Parameters:
       which must match the name pattern allowed by the Account 2 role's
       permissions policy.
       Required; no default so the value is never committed to source control.
+
+  SharedSecretHex:
+    Type: String
+    NoEcho: true
+    Description: >
+      Hex-encoded shared secret used to derive the inner and outer encryption
+      keys for TXT record payloads. Generated out-of-band and shared with the
+      DNS consumer. Required; no default so the value is never committed to
+      source control.
 # ---------------------------------------------------------------------------
 # Mappings
 # ---------------------------------------------------------------------------
@@ -216,6 +225,7 @@ Resources:
           ROUTE53_CROSS_ACCOUNT_ROLE_ARN: !Ref Route53CrossAccountRoleArn
           ROUTE53_HOSTED_ZONE_ID: !Ref Route53HostedZoneId
           ROUTE53_HOSTNAME: !Ref Route53Hostname
+          SHARED_SECRET_HEX: !Ref SharedSecretHex
     DependsOn:
       - LambdaExecutionRole
 

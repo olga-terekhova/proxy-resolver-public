@@ -76,6 +76,7 @@ def write_message(
     role_arn: str,
     hostname: str,
     hosted_zone_id: str,
+    shared_secret_hex: str | None = None,
 ) -> WriteState:
     """
     Publish *message* into Route 53 as a set of TXT records.

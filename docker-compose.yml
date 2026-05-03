@@ -133,7 +133,7 @@ services:
       dockerfile: docker/deployer/Dockerfile
     image: proxy-config-converter-deployer
     env_file:
-      - .env.dev
+      - .env
     volumes:
       - ./workspace:/workspace
       - ./infrastructure:/workspace/infrastructure
@@ -150,6 +150,7 @@ services:
       - ROUTE53_CROSS_ACCOUNT_ROLE_ARN=${ROUTE53_CROSS_ACCOUNT_ROLE_ARN}
       - ROUTE53_HOSTED_ZONE_ID=${ROUTE53_HOSTED_ZONE_ID}
       - ROUTE53_HOSTNAME=${ROUTE53_HOSTNAME}
+      - SHARED_SECRET_HEX=${SHARED_SECRET_HEX}
     stdin_open: true
     tty: true
     command: bash
