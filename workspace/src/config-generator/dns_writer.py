@@ -31,11 +31,15 @@ Programmatic usage:
     # state in {"ok", "failed_at_init", "failed_at_delete", "failed_at_insert"}
 """
 
+import base64
 import logging
+import math
 import re
 from typing import Any, Literal
 
 import boto3
+
+import encryption
 
 
 logger = logging.getLogger(__name__)
@@ -45,10 +49,20 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-# Per-record content budget in bytes. Sized to leave headroom under
-# Route 53's per-ChangeBatch character limit (~32 KB) given that DELETE
-# batches also carry the old record values.
+# Per-record content budget in bytes for the unencrypted path. Sized to
+# leave headroom under Route 53's per-ChangeBatch character limit (~32 KB).
 _OUTER_CHUNK_BYTES = 4000
+
+# Route 53 TXT record content budget: 4000-char API limit minus 47 bytes of
+# quote/space syntax overhead: (255+3)*15+(128+2)=4000; 255*15+128=3953.
+_ROUTE53_CONTENT_BYTES = 3953
+
+# 12-byte nonce + 16-byte Poly1305 tag; outer ChaCha20 mask is length-preserving.
+_ENCRYPTION_OVERHEAD_BYTES = 28
+
+# Largest plaintext byte count P where ceil((P+28)/3)*4 <= 3953 and
+# (P+28) % 3 == 0 (no base64 padding). At P=2936: (2936+28)/3=988, 988*4=3952.
+_PLAINTEXT_CHUNK_BYTES = 2936
 
 # DNS protocol limit on each <character-string> within a TXT record value.
 # Each outer chunk is split into sub-strings of this size and joined as
@@ -160,7 +174,12 @@ def write_message(
     if not message:
         return "ok"
 
-    chunks = _chunk_message(message)
+    if shared_secret_hex is not None:
+        inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
+        chunks = _chunk_and_encrypt(message, inner_key, outer_key)
+    else:
+        chunks = _chunk_message(message)
+
     try:
         route53.change_resource_record_sets(
             HostedZoneId=hosted_zone_id,
@@ -269,6 +288,34 @@ def _is_managed_record_name(name: str, hostname: str) -> bool:
         return False
     label = bare_name[: -len(suffix)]
     return bool(re.fullmatch(r"txt_\d+", label))
+
+
+def _chunk_and_encrypt(
+    message: str,
+    inner_key: bytes,
+    outer_key: bytes,
+) -> list[str]:
+    """
+    Encode a base64 message into encrypted, base64-encoded DNS chunks.
+
+    Decodes the base64 message to bytes, prepends a 1-byte header carrying
+    the total chunk count (so the consumer can read it from chunk 0 without
+    needing out-of-band information), splits into _PLAINTEXT_CHUNK_BYTES
+    pieces, encrypts each with the pre-derived keys, and returns
+    base64-encoded ciphertext strings ready for _format_txt_value.
+    """
+    payload = base64.b64decode(message)
+    chunk_count = math.ceil((len(payload) + 1) / _PLAINTEXT_CHUNK_BYTES)
+    header_payload = bytes([chunk_count]) + payload
+
+    result = []
+    for i in range(0, len(header_payload), _PLAINTEXT_CHUNK_BYTES):
+        chunk = header_payload[i : i + _PLAINTEXT_CHUNK_BYTES]
+        # Use pre-derived keys to avoid re-running HKDF for each chunk.
+        inner_blob = encryption._inner_encrypt(inner_key, chunk, b"")
+        ciphertext = encryption._outer_mask(outer_key, inner_blob)
+        result.append(base64.b64encode(ciphertext).decode("ascii"))
+    return result
 
 
 def _chunk_message(message: str) -> list[str]:
