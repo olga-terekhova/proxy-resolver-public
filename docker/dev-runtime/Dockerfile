@@ -87,7 +87,9 @@ RUN pip install \
     jsonschema \
     deepdiff \
     boto3 \
-    requests[socks] 
+    requests[socks] \
+    dnspython \
+    cryptography
 
 # --- Working directory --------------------------------------------------------
 # /workspace is the bind-mount point for the host's workspace/ directory.

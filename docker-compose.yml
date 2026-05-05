@@ -65,6 +65,8 @@ services:
       - LAMBDA_FUNCTION_NAME=${PROJECT_NAME}-${ENV}-${LAMBDA_FUNCTION_NAME_STEM}
       - OUTPUT_S3_BUCKET=${PROJECT_NAME}-${ENV}-${OUTPUT_S3_BUCKET_STEM}-${AWS_ACCOUNT_ID}-${AWS_DEFAULT_REGION}-an
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json.gz}
+      - DNS_HOSTNAME=${ROUTE53_HOSTNAME}
+      - SHARED_SECRET_HEX=${SHARED_SECRET_HEX}
     stdin_open: true
     tty: true
     command: bash

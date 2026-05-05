@@ -2,7 +2,7 @@
 """
 fetch_config.py
 
-Fetches the sing-box config from AWS via one of three execution modes:
+Fetches the sing-box config from AWS via one of four execution modes:
 
   lambda-then-s3 (default):
     Attempt Lambda first. On success, write config and skip S3.
@@ -14,21 +14,26 @@ Fetches the sing-box config from AWS via one of three execution modes:
   --s3-only:
     Attempt S3 only; skip Lambda entirely.
 
+  --dns-only:
+    Fetch from DNS TXT records only; skip Lambda and S3.
+
 The script exits with a non-zero status if:
   - every attempted pathway fails (no config was written), OR
   - a config was written but fails structural validation.
 
 Usage:
-    python fetch_config.py [--output-file <path>] [--lambda-only | --s3-only]
+    python fetch_config.py [--output-file <path>] [--lambda-only | --s3-only | --dns-only]
                            [--proxy IP:PORT [--proxy IP:PORT ...]]
 
 Required environment variables:
-    AWS_ACCESS_KEY_ID       proxy-config-consumer access key
-    AWS_SECRET_ACCESS_KEY   proxy-config-consumer secret key
-    AWS_DEFAULT_REGION      e.g. ap-east-1
-    LAMBDA_FUNCTION_NAME    name of the deployed Lambda function (not needed with --s3-only)
-    OUTPUT_S3_BUCKET        bucket name (not needed with --lambda-only)
-    OUTPUT_S3_KEY           object key (default: config.json.gz, not needed with --lambda-only)
+    AWS_ACCESS_KEY_ID       proxy-config-consumer access key (not needed with --dns-only)
+    AWS_SECRET_ACCESS_KEY   proxy-config-consumer secret key (not needed with --dns-only)
+    AWS_DEFAULT_REGION      e.g. ap-east-1 (not needed with --dns-only)
+    LAMBDA_FUNCTION_NAME    name of the deployed Lambda function (not needed with --s3-only or --dns-only)
+    OUTPUT_S3_BUCKET        bucket name (not needed with --lambda-only or --dns-only)
+    OUTPUT_S3_KEY           object key (default: config.json.gz, not needed with --lambda-only or --dns-only)
+    DNS_HOSTNAME            hostname for DNS TXT record lookup (only needed with --dns-only)
+    SHARED_SECRET_HEX       hex-encoded shared secret for decryption (only needed with --dns-only)
 
 Options:
     --output-file <path>    File to write the decompressed config JSON.
@@ -36,10 +41,12 @@ Options:
                             Default: config.json (in the current working directory)
     --lambda-only           Fetch from Lambda only; do not fall back to S3.
     --s3-only               Fetch from S3 only; skip Lambda.
+    --dns-only              Fetch from DNS TXT records only; skip Lambda and S3.
     --proxy IP:PORT         Route boto3 traffic through an HTTP proxy. May be repeated.
                             Each proxy is tried in order; if all fail (or none are
                             given), a direct connection is used. SOCKS5 proxies are
                             not supported; use an HTTP proxy or an HTTP-to-SOCKS forwarder.
+                            Not used with --dns-only.
 
 Output:
     <output-file>   decompressed config JSON (written by whichever pathway succeeds)
@@ -58,6 +65,8 @@ from pathlib import Path
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
+from dns_reader import fetch_from_dns
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -71,6 +80,8 @@ os.environ.setdefault("AWS_ACCESS_KEY_ID", "")
 os.environ.setdefault("AWS_SECRET_ACCESS_KEY", "")
 os.environ.setdefault("AWS_DEFAULT_REGION", "ca-central-1")
 os.environ.setdefault("LAMBDA_FUNCTION_NAME", "proxy-resolver")
+os.environ.setdefault("DNS_HOSTNAME", "")
+os.environ.setdefault("SHARED_SECRET_HEX", "")
 
 # ---------------------------------------------------------------------------
 # CLI arguments
@@ -97,6 +108,11 @@ def parse_args() -> argparse.Namespace:
         "--s3-only",
         action="store_true",
         help="Fetch from S3 only; skip Lambda.",
+    )
+    source.add_argument(
+        "--dns-only",
+        action="store_true",
+        help="Fetch from DNS TXT records only; skip Lambda and S3.",
     )
     parser.add_argument(
         "--proxy",
@@ -328,10 +344,24 @@ def main() -> None:
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
     # Determine execution mode from flags.
-    # --lambda-only and --s3-only are mutually exclusive (enforced by argparse).
+    # All three source flags are mutually exclusive (enforced by argparse).
     # Neither flag means lambda-then-s3 (default).
     lambda_only = args.lambda_only
     s3_only     = args.s3_only
+    dns_only    = args.dns_only
+
+    if dns_only:
+        hostname           = require_env("DNS_HOSTNAME")
+        shared_secret_hex  = require_env("SHARED_SECRET_HEX")
+        if not fetch_from_dns(hostname, shared_secret_hex, out_file):
+            log.error("DNS pathway failed. No config was saved.")
+            sys.exit(1)
+        if not validate_config(out_file):
+            sys.exit(1)
+        log.info("Config passed validation: %s", out_file)
+        log.info("Run inside dev container to fully validate:")
+        log.info("  sing-box check -c %s", out_file)
+        return
 
     # Only require env vars that the selected mode actually needs.
     require_env("AWS_ACCESS_KEY_ID")
