@@ -134,8 +134,8 @@ def handler(event, context):
         logger.warning("ROUTE53_HOSTNAME not set; skipping Route 53 write.")
         dns_state = "skipped"
     else:
-        dns_state = dns_writer.write_message(
-            message="text record",
+        dns_state = dns_writer.write_bytes(
+            payload=config_gz,
             role_arn=role_arn,
             hostname=hostname,
             hosted_zone_id=hosted_zone_id,

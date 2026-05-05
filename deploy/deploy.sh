@@ -66,20 +66,33 @@ echo "    Bucket  : ${ARTIFACTS_BUCKET}"
 echo "    S3 key  : ${ZIP_S3_KEY}"
 
 # ---------------------------------------------------------------------------
-# Step 1 -- Package Lambda source
+# Step 1 -- Package Lambda source + dependencies
 # ---------------------------------------------------------------------------
 echo ""
-echo "==> Step 1: packaging Lambda source from ${SOURCE_DIR}"
+echo "==> Step 1: packaging Lambda source and dependencies from ${SOURCE_DIR}"
 
 if [[ ! -d "${SOURCE_DIR}" ]]; then
     echo "ERROR: source directory not found: ${SOURCE_DIR}" >&2
     exit 1
 fi
 
+STAGING_DIR=$(mktemp -d)
+cp -r "${SOURCE_DIR}/." "${STAGING_DIR}/"
+
+echo "    Installing dependencies into staging directory..."
+pip install \
+    --platform manylinux2014_x86_64 \
+    --implementation cp \
+    --python-version 3.12 \
+    --only-binary :all: \
+    --target "${STAGING_DIR}" \
+    cryptography
+
 rm -f "${ZIP_PATH}"
-cd "${SOURCE_DIR}"
-zip -r "${ZIP_PATH}" . -x "*.pyc" -x "__pycache__/*" -x "*.egg-info/*"
+cd "${STAGING_DIR}"
+zip -r "${ZIP_PATH}" . -x "*.pyc" -x "__pycache__/*" -x "*.egg-info/*" -x "*.dist-info/*"
 cd - > /dev/null
+rm -rf "${STAGING_DIR}"
 
 echo "    Created: ${ZIP_PATH}"
 

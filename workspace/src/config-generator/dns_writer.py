@@ -22,12 +22,22 @@ response payload without parsing logs.
 Programmatic usage:
     import dns_writer
 
+    # base64 string input
     state = dns_writer.write_message(
-        message="hello world",
+        message="aGVsbG8gd29ybGQ=",
         role_arn="arn:aws:iam::222222222222:role/route53-writer",
         hostname="proxy.example.com",
         hosted_zone_id="Z1234567890ABC",
     )
+
+    # raw bytes input
+    state = dns_writer.write_bytes(
+        payload=b"hello world",
+        role_arn="arn:aws:iam::222222222222:role/route53-writer",
+        hostname="proxy.example.com",
+        hosted_zone_id="Z1234567890ABC",
+    )
+
     # state in {"ok", "failed_at_init", "failed_at_delete", "failed_at_insert"}
 """
 
@@ -82,7 +92,7 @@ WriteState = Literal[
 
 
 # ---------------------------------------------------------------------------
-# Public function
+# Public functions
 # ---------------------------------------------------------------------------
 
 def write_message(
@@ -93,25 +103,16 @@ def write_message(
     shared_secret_hex: str | None = None,
 ) -> WriteState:
     """
-    Publish *message* into Route 53 as a set of TXT records.
+    Publish *message* (a base64 string) into Route 53 as a set of TXT records.
 
-    Flow:
-      1. Assume *role_arn* via STS and build a Route 53 client.
-      2. List existing txt_*.<hostname> TXT records.
-      3. Submit a DELETE batch for the existing records (if any).
-      4. Submit an UPSERT batch for the new chunked records (if message
-         is non-empty).
-
-    Empty *message* triggers clear-only behavior: existing txt_* records
-    are deleted, no new records are written. Returns "ok" on success.
+    Empty *message* triggers clear-only behavior: existing txt_* records are
+    deleted and no new records are written.
 
     Parameters
     ----------
     message:
-        Hard-ASCII content to publish (e.g., base64 plus a few extra
-        ASCII characters); the caller is responsible for encoding.
-        Empty string means "clear all txt_*.<hostname> records; write
-        nothing."
+        Base64-encoded payload to publish. Empty string means "clear all
+        txt_*.<hostname> records; write nothing."
     role_arn:
         ARN of the IAM role to assume in the target account. Must be
         non-empty (caller validates).
@@ -120,18 +121,94 @@ def write_message(
         named txt_0.<hostname>, txt_1.<hostname>, ... Must be non-empty.
     hosted_zone_id:
         Route 53 hosted zone ID in the target account. Must be non-empty.
+    shared_secret_hex:
+        Hex-encoded shared secret for two-layer AEAD encryption. When None,
+        the message is written as plain base64.
 
     Returns
     -------
     One of:
-      "ok"               - all phases succeeded; zone reflects the new
-                           message (or is empty, if message was "").
+      "ok"               - all phases succeeded.
       "failed_at_init"   - STS AssumeRole or Route 53 client construction
                            failed; zone unchanged.
-      "failed_at_delete" - List of existing records or the DELETE batch
+      "failed_at_delete" - list or DELETE batch failed; zone unchanged.
+      "failed_at_insert" - DELETE succeeded but UPSERT failed; zone is
+                           empty of txt_* records.
+    """
+    if not message:
+        chunks: list[str] = []
+    elif shared_secret_hex is not None:
+        inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
+        chunks = _chunk_and_encrypt(base64.b64decode(message), inner_key, outer_key)
+    else:
+        chunks = _chunk_message(message)
+    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id)
+
+
+def write_bytes(
+    payload: bytes,
+    role_arn: str,
+    hostname: str,
+    hosted_zone_id: str,
+    shared_secret_hex: str | None = None,
+) -> WriteState:
+    """
+    Publish *payload* (raw bytes) into Route 53 as a set of TXT records.
+
+    Empty *payload* triggers clear-only behavior: existing txt_* records are
+    deleted and no new records are written.
+
+    Parameters
+    ----------
+    payload:
+        Raw bytes to publish. Empty bytes means "clear all txt_*.<hostname>
+        records; write nothing."
+    role_arn:
+        ARN of the IAM role to assume in the target account. Must be
+        non-empty (caller validates).
+    hostname:
+        DNS hostname under which the chunked records live. Records are
+        named txt_0.<hostname>, txt_1.<hostname>, ... Must be non-empty.
+    hosted_zone_id:
+        Route 53 hosted zone ID in the target account. Must be non-empty.
+    shared_secret_hex:
+        Hex-encoded shared secret for two-layer AEAD encryption. When None,
+        the payload is base64-encoded and written as plain text.
+
+    Returns
+    -------
+    One of:
+      "ok"               - all phases succeeded.
+      "failed_at_init"   - STS AssumeRole or Route 53 client construction
                            failed; zone unchanged.
-      "failed_at_insert" - DELETE batch succeeded but the UPSERT batch
-                           failed; zone is empty of txt_* records.
+      "failed_at_delete" - list or DELETE batch failed; zone unchanged.
+      "failed_at_insert" - DELETE succeeded but UPSERT failed; zone is
+                           empty of txt_* records.
+    """
+    if not payload:
+        chunks: list[str] = []
+    elif shared_secret_hex is not None:
+        inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
+        chunks = _chunk_and_encrypt(payload, inner_key, outer_key)
+    else:
+        chunks = _chunk_message(base64.b64encode(payload).decode("ascii"))
+    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id)
+
+
+# ---------------------------------------------------------------------------
+# Internal helpers
+# ---------------------------------------------------------------------------
+
+def _write_chunks_to_route53(
+    chunks: list[str],
+    role_arn: str,
+    hostname: str,
+    hosted_zone_id: str,
+) -> WriteState:
+    """
+    Assume *role_arn*, then list-delete-upsert txt_*.<hostname> records.
+
+    chunks=[] means delete existing records only (clear-only behavior).
     """
     route53 = _assume_role_and_build_client(role_arn)
     if route53 is None:
@@ -171,14 +248,8 @@ def write_message(
             len(existing), hostname, hosted_zone_id,
         )
 
-    if not message:
+    if not chunks:
         return "ok"
-
-    if shared_secret_hex is not None:
-        inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
-        chunks = _chunk_and_encrypt(message, inner_key, outer_key)
-    else:
-        chunks = _chunk_message(message)
 
     try:
         route53.change_resource_record_sets(
@@ -201,10 +272,6 @@ def write_message(
     )
     return "ok"
 
-
-# ---------------------------------------------------------------------------
-# Internal helpers
-# ---------------------------------------------------------------------------
 
 def _assume_role_and_build_client(role_arn: str) -> Any | None:
     """
@@ -291,20 +358,19 @@ def _is_managed_record_name(name: str, hostname: str) -> bool:
 
 
 def _chunk_and_encrypt(
-    message: str,
+    payload: bytes,
     inner_key: bytes,
     outer_key: bytes,
 ) -> list[str]:
     """
-    Encode a base64 message into encrypted, base64-encoded DNS chunks.
+    Encrypt *payload* bytes into base64-encoded DNS chunks.
 
-    Decodes the base64 message to bytes, prepends a 1-byte header carrying
-    the total chunk count (so the consumer can read it from chunk 0 without
-    needing out-of-band information), splits into _PLAINTEXT_CHUNK_BYTES
-    pieces, encrypts each with the pre-derived keys, and returns
-    base64-encoded ciphertext strings ready for _format_txt_value.
+    Prepends a 1-byte header carrying the total chunk count (so the
+    consumer can read it from chunk 0 without out-of-band information),
+    splits into _PLAINTEXT_CHUNK_BYTES pieces, encrypts each with the
+    pre-derived keys, and returns base64-encoded ciphertext strings
+    ready for _format_txt_value.
     """
-    payload = base64.b64decode(message)
     chunk_count = math.ceil((len(payload) + 1) / _PLAINTEXT_CHUNK_BYTES)
     header_payload = bytes([chunk_count]) + payload
 
