@@ -2,17 +2,18 @@
 """
 fetch_config.py
 
-Fetches the sing-box config from AWS via one of four execution modes:
+Fetches the sing-box config from AWS or DNS via one of four execution modes:
 
-  lambda-then-s3 (default):
-    Attempt Lambda first. On success, write config and skip S3.
-    On failure, print a warning and attempt S3 as a fallback.
+  lambda-then-s3-then-dns (default):
+    Attempt Lambda first. On success, write config and skip S3 and DNS.
+    On failure, fall back to S3. On S3 failure, fall back to DNS
+    (if DNS_HOSTNAME and SHARED_SECRET_HEX are set).
 
   --lambda-only:
-    Attempt Lambda only; do not fall back to S3.
+    Attempt Lambda only; do not fall back to S3 or DNS.
 
   --s3-only:
-    Attempt S3 only; skip Lambda entirely.
+    Attempt S3 only; skip Lambda and DNS.
 
   --dns-only:
     Fetch from DNS TXT records only; skip Lambda and S3.
@@ -32,21 +33,23 @@ Required environment variables:
     LAMBDA_FUNCTION_NAME    name of the deployed Lambda function (not needed with --s3-only or --dns-only)
     OUTPUT_S3_BUCKET        bucket name (not needed with --lambda-only or --dns-only)
     OUTPUT_S3_KEY           object key (default: config.json.gz, not needed with --lambda-only or --dns-only)
-    DNS_HOSTNAME            hostname for DNS TXT record lookup (only needed with --dns-only)
-    SHARED_SECRET_HEX       hex-encoded shared secret for decryption (only needed with --dns-only)
+    DNS_HOSTNAME            hostname for DNS TXT record lookup (required with --dns-only;
+                            optional in default mode to enable the DNS fallback)
+    SHARED_SECRET_HEX       hex-encoded shared secret for decryption (required with --dns-only;
+                            optional in default mode to enable the DNS fallback)
 
 Options:
     --output-file <path>    File to write the decompressed config JSON.
                             Parent directories are created if needed.
                             Default: config.json (in the current working directory)
-    --lambda-only           Fetch from Lambda only; do not fall back to S3.
-    --s3-only               Fetch from S3 only; skip Lambda.
+    --lambda-only           Fetch from Lambda only; do not fall back to S3 or DNS.
+    --s3-only               Fetch from S3 only; skip Lambda and DNS.
     --dns-only              Fetch from DNS TXT records only; skip Lambda and S3.
     --proxy IP:PORT         Route boto3 traffic through an HTTP proxy. May be repeated.
                             Each proxy is tried in order; if all fail (or none are
                             given), a direct connection is used. SOCKS5 proxies are
                             not supported; use an HTTP proxy or an HTTP-to-SOCKS forwarder.
-                            Not used with --dns-only.
+                            Not yet effective for --dns-only (DNS proxy support planned).
 
 Output:
     <output-file>   decompressed config JSON (written by whichever pathway succeeds)
@@ -89,7 +92,7 @@ os.environ.setdefault("SHARED_SECRET_HEX", "")
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Fetch sing-box config from AWS Lambda and/or S3.",
+        description="Fetch sing-box config from AWS Lambda, S3, or DNS TXT records.",
     )
     parser.add_argument(
         "--output-file",
@@ -102,12 +105,12 @@ def parse_args() -> argparse.Namespace:
     source.add_argument(
         "--lambda-only",
         action="store_true",
-        help="Fetch from Lambda only; do not fall back to S3.",
+        help="Fetch from Lambda only; do not fall back to S3 or DNS.",
     )
     source.add_argument(
         "--s3-only",
         action="store_true",
-        help="Fetch from S3 only; skip Lambda.",
+        help="Fetch from S3 only; skip Lambda and DNS.",
     )
     source.add_argument(
         "--dns-only",
@@ -266,6 +269,13 @@ def fetch_from_s3(
 
 
 # ---------------------------------------------------------------------------
+# DNS pathway
+# ---------------------------------------------------------------------------
+# fetch_from_dns is imported from dns_reader; see dns_reader.py for the
+# implementation. Placed here structurally alongside Lambda and S3.
+
+
+# ---------------------------------------------------------------------------
 # Validation
 # ---------------------------------------------------------------------------
 
@@ -299,24 +309,28 @@ def validate_config(path: Path) -> bool:
 # ---------------------------------------------------------------------------
 
 def attempt_fetch(
-    session: boto3.Session,
+    session: boto3.Session | None,
     out_file: Path,
     function_name: str | None,
     bucket: str | None,
-    key: str,
+    key: str | None,
     lambda_only: bool,
     s3_only: bool,
-) -> tuple[bool | None, bool | None]:
+    dns_only: bool,
+    hostname: str | None,
+    shared_secret_hex: str | None,
+) -> tuple[bool | None, bool | None, bool | None]:
     """
     Run one complete fetch attempt. Proxy routing is controlled by the
     HTTP_PROXY / HTTPS_PROXY environment variables set by the caller.
-    Returns (lambda_ok, s3_ok) using the True/False/None convention:
+    Returns (lambda_ok, s3_ok, dns_ok) using the True/False/None convention:
       True  -- pathway attempted and succeeded
       False -- pathway attempted and failed
       None  -- pathway was not attempted
     """
     lambda_ok: bool | None = None
     s3_ok:     bool | None = None
+    dns_ok:    bool | None = None
 
     if s3_only:
         s3_ok = fetch_from_s3(session, bucket, key, out_file)
@@ -324,13 +338,25 @@ def attempt_fetch(
     elif lambda_only:
         lambda_ok = fetch_from_lambda(session, function_name, out_file)
 
+    elif dns_only:
+        dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file)
+
     else:
         lambda_ok = fetch_from_lambda(session, function_name, out_file)
         if not lambda_ok:
             log.warning("Lambda pathway failed. Falling back to S3.")
             s3_ok = fetch_from_s3(session, bucket, key, out_file)
+            if not s3_ok:
+                if hostname and shared_secret_hex:
+                    log.warning("S3 pathway failed. Falling back to DNS.")
+                    dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file)
+                else:
+                    log.warning(
+                        "S3 pathway failed. DNS fallback unavailable: "
+                        "DNS_HOSTNAME or SHARED_SECRET_HEX not set."
+                    )
 
-    return lambda_ok, s3_ok
+    return lambda_ok, s3_ok, dns_ok
 
 
 # ---------------------------------------------------------------------------
@@ -345,47 +371,49 @@ def main() -> None:
 
     # Determine execution mode from flags.
     # All three source flags are mutually exclusive (enforced by argparse).
-    # Neither flag means lambda-then-s3 (default).
+    # Neither flag means lambda-then-s3-then-dns (default).
     lambda_only = args.lambda_only
     s3_only     = args.s3_only
     dns_only    = args.dns_only
 
+    # DNS credentials: required for --dns-only; optional in default mode
+    # (missing vars disable the DNS fallback with a warning at attempt time).
     if dns_only:
-        hostname           = require_env("DNS_HOSTNAME")
-        shared_secret_hex  = require_env("SHARED_SECRET_HEX")
-        if not fetch_from_dns(hostname, shared_secret_hex, out_file):
-            log.error("DNS pathway failed. No config was saved.")
-            sys.exit(1)
-        if not validate_config(out_file):
-            sys.exit(1)
-        log.info("Config passed validation: %s", out_file)
-        log.info("Run inside dev container to fully validate:")
-        log.info("  sing-box check -c %s", out_file)
-        return
+        hostname          = require_env("DNS_HOSTNAME")
+        shared_secret_hex = require_env("SHARED_SECRET_HEX")
+    else:
+        hostname          = os.environ.get("DNS_HOSTNAME", "").strip() or None
+        shared_secret_hex = os.environ.get("SHARED_SECRET_HEX", "").strip() or None
 
-    # Only require env vars that the selected mode actually needs.
-    require_env("AWS_ACCESS_KEY_ID")
-    require_env("AWS_SECRET_ACCESS_KEY")
-    require_env("AWS_DEFAULT_REGION")
+    # Only require AWS env vars that the selected mode actually needs.
+    if not dns_only:
+        require_env("AWS_ACCESS_KEY_ID")
+        require_env("AWS_SECRET_ACCESS_KEY")
+        require_env("AWS_DEFAULT_REGION")
 
-    AWS_ACCESS_KEY_ID     = os.environ["AWS_ACCESS_KEY_ID"].strip()
-    AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"].strip()
-    AWS_REGION            = os.environ["AWS_DEFAULT_REGION"].strip()
-    FUNCTION_NAME         = require_env("LAMBDA_FUNCTION_NAME") if not s3_only     else None
-    BUCKET                = require_env("OUTPUT_S3_BUCKET")     if not lambda_only  else None
-    KEY                   = os.environ.get("OUTPUT_S3_KEY", "config.json.gz").strip()
+        AWS_ACCESS_KEY_ID     = os.environ["AWS_ACCESS_KEY_ID"].strip()
+        AWS_SECRET_ACCESS_KEY = os.environ["AWS_SECRET_ACCESS_KEY"].strip()
+        AWS_REGION            = os.environ["AWS_DEFAULT_REGION"].strip()
+        FUNCTION_NAME         = require_env("LAMBDA_FUNCTION_NAME") if not s3_only    else None
+        BUCKET                = require_env("OUTPUT_S3_BUCKET")     if not lambda_only else None
+        KEY                   = os.environ.get("OUTPUT_S3_KEY", "config.json.gz").strip()
 
-    session = boto3.Session(
-        aws_access_key_id=AWS_ACCESS_KEY_ID,
-        aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
-        region_name=AWS_REGION,
-    )
+        session = boto3.Session(
+            aws_access_key_id=AWS_ACCESS_KEY_ID,
+            aws_secret_access_key=AWS_SECRET_ACCESS_KEY,
+            region_name=AWS_REGION,
+        )
+    else:
+        session       = None
+        FUNCTION_NAME = None
+        BUCKET        = None
+        KEY           = None
 
     # ------------------------------------------------------------------
     # Try each proxy in order; stop as soon as any attempt succeeds.
     # If no proxies were given, or all fail, run directly (no proxy).
     #
-    # lambda_ok / s3_ok:
+    # lambda_ok / s3_ok / dns_ok:
     #   True  -- pathway attempted and succeeded
     #   False -- pathway attempted and failed
     #   None  -- pathway was not attempted
@@ -393,37 +421,38 @@ def main() -> None:
 
     lambda_ok: bool | None = None
     s3_ok:     bool | None = None
+    dns_ok:    bool | None = None
 
     for proxy_addr in args.proxy:
         proxy_url = f"http://{proxy_addr}"
         log.info("Trying proxy: %s", proxy_url)
         os.environ["HTTP_PROXY"] = proxy_url
         os.environ["HTTPS_PROXY"] = proxy_url
-        lambda_ok, s3_ok = attempt_fetch(
+        lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only,
+            lambda_only, s3_only, dns_only, hostname, shared_secret_hex,
         )
-        if any(ok for ok in (lambda_ok, s3_ok) if ok is not None):
+        if any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
             break
 
     # Clear proxy env vars before the direct attempt.
     os.environ.pop("HTTP_PROXY", None)
     os.environ.pop("HTTPS_PROXY", None)
 
-    if not any(ok for ok in (lambda_ok, s3_ok) if ok is not None):
+    if not any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
         # No proxy succeeded (or no proxies were provided); run directly.
         if args.proxy:
             log.warning("All proxies failed. Attempting direct connection.")
-        lambda_ok, s3_ok = attempt_fetch(
+        lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only,
+            lambda_only, s3_only, dns_only, hostname, shared_secret_hex,
         )
 
     # ------------------------------------------------------------------
     # Check that at least one pathway succeeded.
     # ------------------------------------------------------------------
 
-    attempted = [ok for ok in (lambda_ok, s3_ok) if ok is not None]
+    attempted = [ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None]
     if not any(attempted):
         log.error("All attempted pathways failed. No config was saved.")
         sys.exit(1)
@@ -439,6 +468,11 @@ def main() -> None:
             log.info("S3 pathway: OK")
         else:
             log.error("S3 pathway: FAILED (see errors above)")
+    if dns_ok is not None:
+        if dns_ok:
+            log.info("DNS pathway: OK")
+        else:
+            log.error("DNS pathway: FAILED (see errors above)")
 
     # ------------------------------------------------------------------
     # Validate the single output file (post-run summary; not a retry gate).
