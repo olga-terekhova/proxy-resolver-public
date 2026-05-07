@@ -4,12 +4,12 @@ dns_reader.py
 Reads and decrypts a chunked, encrypted payload from Route 53 TXT records,
 mirroring the producer-side dns_writer.py.
 
-The payload is spread across txt_0.<hostname>, txt_1.<hostname>, ...
+The payload is spread across txt_{env_literal}_0.<hostname>, txt_{env_literal}_1.<hostname>, ...
 Each record holds one base64-encoded ciphertext chunk. The first byte of
 the first decrypted chunk is a header carrying the total chunk count.
 
 Public API:
-    fetch_from_dns(hostname, shared_secret_hex, out_file) -> bool
+    fetch_from_dns(hostname, shared_secret_hex, out_file, env) -> bool
 """
 
 import base64
@@ -25,6 +25,15 @@ import encryption
 
 
 logger = logging.getLogger(__name__)
+
+_ENV_LITERALS: dict[str, str] = {"dev": "d", "stg": "s", "prod": "p"}
+
+
+def _env_literal(env: str) -> str:
+    key = env.strip().lower()
+    if key not in _ENV_LITERALS:
+        raise ValueError(f"Unknown ENV value {env!r}; expected one of: dev, stg, prod")
+    return _ENV_LITERALS[key]
 
 
 def _lookup_txt(hostname: str) -> str:
@@ -46,17 +55,23 @@ def _decrypt_chunk(b64_chunk: str, inner_key: bytes, outer_key: bytes) -> bytes:
     return encryption._inner_decrypt(inner_key, inner_blob, b"")
 
 
-def fetch_from_dns(hostname: str, shared_secret_hex: str, out_file: Path) -> bool:
+def fetch_from_dns(
+    hostname: str,
+    shared_secret_hex: str,
+    out_file: Path,
+    env: str = "prod",
+) -> bool:
     """
-    Read, decrypt, decompress, and save the payload from txt_*.<hostname>.
+    Read, decrypt, decompress, and save the payload from txt_{env_literal}_*.<hostname>.
 
     Returns True on success, False if any step fails (errors logged).
     """
-    logger.info("[DNS] Reading from %s ...", hostname)
+    literal = _env_literal(env)
+    logger.info("[DNS] Reading from %s (env=%s) ...", hostname, env.lower())
     try:
         inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
 
-        b64_chunk0 = _lookup_txt(f"txt_0.{hostname}")
+        b64_chunk0 = _lookup_txt(f"txt_{literal}_0.{hostname}")
         chunk0_bytes = _decrypt_chunk(b64_chunk0, inner_key, outer_key)
 
         total_chunks = chunk0_bytes[0]
@@ -64,7 +79,7 @@ def fetch_from_dns(hostname: str, shared_secret_hex: str, out_file: Path) -> boo
         payload_parts = [chunk0_bytes[1:]]
 
         for i in range(1, total_chunks):
-            b64_chunk = _lookup_txt(f"txt_{i}.{hostname}")
+            b64_chunk = _lookup_txt(f"txt_{literal}_{i}.{hostname}")
             payload_parts.append(_decrypt_chunk(b64_chunk, inner_key, outer_key))
 
         payload = b"".join(payload_parts)

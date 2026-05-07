@@ -222,6 +222,7 @@ Resources:
           OUTPUT_S3_KEY: config.json.gz
           PROXY_LIST_URL: !Ref ProxyListUrl
           RESOLVE_IPS: "true"
+          ENV: !Ref Env
           ROUTE53_CROSS_ACCOUNT_ROLE_ARN: !Ref Route53CrossAccountRoleArn
           ROUTE53_HOSTED_ZONE_ID: !Ref Route53HostedZoneId
           ROUTE53_HOSTNAME: !Ref Route53Hostname

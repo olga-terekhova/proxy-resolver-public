@@ -37,6 +37,8 @@ Required environment variables:
                             optional in default mode to enable the DNS fallback)
     SHARED_SECRET_HEX       hex-encoded shared secret for decryption (required with --dns-only;
                             optional in default mode to enable the DNS fallback)
+    DNS_ENV                 environment whose DNS records to read: dev, stg, or prod
+                            (optional; default: prod)
 
 Options:
     --output-file <path>    File to write the decompressed config JSON.
@@ -85,6 +87,7 @@ os.environ.setdefault("AWS_DEFAULT_REGION", "ca-central-1")
 os.environ.setdefault("LAMBDA_FUNCTION_NAME", "proxy-resolver")
 os.environ.setdefault("DNS_HOSTNAME", "")
 os.environ.setdefault("SHARED_SECRET_HEX", "")
+os.environ.setdefault("DNS_ENV", "prod")
 
 # ---------------------------------------------------------------------------
 # CLI arguments
@@ -319,6 +322,7 @@ def attempt_fetch(
     dns_only: bool,
     hostname: str | None,
     shared_secret_hex: str | None,
+    env: str = "prod",
 ) -> tuple[bool | None, bool | None, bool | None]:
     """
     Run one complete fetch attempt. Proxy routing is controlled by the
@@ -339,7 +343,7 @@ def attempt_fetch(
         lambda_ok = fetch_from_lambda(session, function_name, out_file)
 
     elif dns_only:
-        dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file)
+        dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file, env)
 
     else:
         lambda_ok = fetch_from_lambda(session, function_name, out_file)
@@ -349,7 +353,7 @@ def attempt_fetch(
             if not s3_ok:
                 if hostname and shared_secret_hex:
                     log.warning("S3 pathway failed. Falling back to DNS.")
-                    dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file)
+                    dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file, env)
                 else:
                     log.warning(
                         "S3 pathway failed. DNS fallback unavailable: "
@@ -375,6 +379,7 @@ def main() -> None:
     lambda_only = args.lambda_only
     s3_only     = args.s3_only
     dns_only    = args.dns_only
+    env         = os.environ.get("DNS_ENV", "prod").strip()
 
     # DNS credentials: required for --dns-only; optional in default mode
     # (missing vars disable the DNS fallback with a warning at attempt time).
@@ -430,7 +435,7 @@ def main() -> None:
         os.environ["HTTPS_PROXY"] = proxy_url
         lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only, dns_only, hostname, shared_secret_hex,
+            lambda_only, s3_only, dns_only, hostname, shared_secret_hex, env,
         )
         if any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
             break
@@ -445,7 +450,7 @@ def main() -> None:
             log.warning("All proxies failed. Attempting direct connection.")
         lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only, dns_only, hostname, shared_secret_hex,
+            lambda_only, s3_only, dns_only, hostname, shared_secret_hex, env,
         )
 
     # ------------------------------------------------------------------

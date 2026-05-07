@@ -123,6 +123,7 @@ def handler(event, context):
     hosted_zone_id     = os.environ.get("ROUTE53_HOSTED_ZONE_ID", "").strip()
     hostname           = os.environ.get("ROUTE53_HOSTNAME", "").strip()
     shared_secret_hex  = os.environ.get("SHARED_SECRET_HEX", "").strip() or None
+    env                = os.environ.get("ENV", "prod").strip()
 
     if not role_arn:
         logger.warning("ROUTE53_CROSS_ACCOUNT_ROLE_ARN not set; skipping Route 53 write.")
@@ -140,6 +141,7 @@ def handler(event, context):
             hostname=hostname,
             hosted_zone_id=hosted_zone_id,
             shared_secret_hex=shared_secret_hex,
+            env=env,
         )
         logger.info("Route 53 write result: %s", dns_state)
 

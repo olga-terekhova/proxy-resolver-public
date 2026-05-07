@@ -4,13 +4,15 @@ dns_writer.py
 Cross-account TXT record writer for Route 53.
 
 A single ASCII message is distributed across multiple TXT records named
-txt_0.<hostname>, txt_1.<hostname>, ..., one record per outer chunk.
+txt_{env_literal}_0.<hostname>, txt_{env_literal}_1.<hostname>, ..., one record per
+outer chunk. env_literal is "d" (dev), "s" (stg), or "p" (prod), keeping each
+environment's records isolated in the shared hosted zone.
 Consumers query each record by name as a separate DNS lookup and
 concatenate the chunks in index order.
 
 Single responsibility: TXT record management for a single hosted zone in a
 target AWS account, accessed via STS AssumeRole. The module owns the
-naming convention (txt_N), two-tier chunking (outer chunks per record,
+naming convention (txt_{env_literal}_N), two-tier chunking (outer chunks per record,
 inner sub-strings within each record's value), and the
 list-then-delete-then-insert flow. The caller supplies validated,
 non-empty inputs.
@@ -85,6 +87,15 @@ _RECORD_TTL = 60
 
 _SESSION_NAME = "dns-writer"
 
+_ENV_LITERALS: dict[str, str] = {"dev": "d", "stg": "s", "prod": "p"}
+
+
+def _env_literal(env: str) -> str:
+    key = env.strip().lower()
+    if key not in _ENV_LITERALS:
+        raise ValueError(f"Unknown ENV value {env!r}; expected one of: dev, stg, prod")
+    return _ENV_LITERALS[key]
+
 
 WriteState = Literal[
     "ok", "failed_at_init", "failed_at_delete", "failed_at_insert"
@@ -101,6 +112,7 @@ def write_message(
     hostname: str,
     hosted_zone_id: str,
     shared_secret_hex: str | None = None,
+    env: str = "prod",
 ) -> WriteState:
     """
     Publish *message* (a base64 string) into Route 53 as a set of TXT records.
@@ -118,12 +130,16 @@ def write_message(
         non-empty (caller validates).
     hostname:
         DNS hostname under which the chunked records live. Records are
-        named txt_0.<hostname>, txt_1.<hostname>, ... Must be non-empty.
+        named txt_{env_literal}_0.<hostname>, txt_{env_literal}_1.<hostname>, ...
+        Must be non-empty.
     hosted_zone_id:
         Route 53 hosted zone ID in the target account. Must be non-empty.
     shared_secret_hex:
         Hex-encoded shared secret for two-layer AEAD encryption. When None,
         the message is written as plain base64.
+    env:
+        Deployment environment: "dev", "stg", or "prod" (case-insensitive).
+        Controls the env_literal prefix in record names (d/s/p).
 
     Returns
     -------
@@ -135,6 +151,7 @@ def write_message(
       "failed_at_insert" - DELETE succeeded but UPSERT failed; zone is
                            empty of txt_* records.
     """
+    literal = _env_literal(env)
     if not message:
         chunks: list[str] = []
     elif shared_secret_hex is not None:
@@ -142,7 +159,7 @@ def write_message(
         chunks = _chunk_and_encrypt(base64.b64decode(message), inner_key, outer_key)
     else:
         chunks = _chunk_message(message)
-    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id)
+    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id, literal)
 
 
 def write_bytes(
@@ -151,6 +168,7 @@ def write_bytes(
     hostname: str,
     hosted_zone_id: str,
     shared_secret_hex: str | None = None,
+    env: str = "prod",
 ) -> WriteState:
     """
     Publish *payload* (raw bytes) into Route 53 as a set of TXT records.
@@ -161,19 +179,23 @@ def write_bytes(
     Parameters
     ----------
     payload:
-        Raw bytes to publish. Empty bytes means "clear all txt_*.<hostname>
+        Raw bytes to publish. Empty bytes means "clear all txt_{env_literal}_*.<hostname>
         records; write nothing."
     role_arn:
         ARN of the IAM role to assume in the target account. Must be
         non-empty (caller validates).
     hostname:
         DNS hostname under which the chunked records live. Records are
-        named txt_0.<hostname>, txt_1.<hostname>, ... Must be non-empty.
+        named txt_{env_literal}_0.<hostname>, txt_{env_literal}_1.<hostname>, ...
+        Must be non-empty.
     hosted_zone_id:
         Route 53 hosted zone ID in the target account. Must be non-empty.
     shared_secret_hex:
         Hex-encoded shared secret for two-layer AEAD encryption. When None,
         the payload is base64-encoded and written as plain text.
+    env:
+        Deployment environment: "dev", "stg", or "prod" (case-insensitive).
+        Controls the env_literal prefix in record names (d/s/p).
 
     Returns
     -------
@@ -185,6 +207,7 @@ def write_bytes(
       "failed_at_insert" - DELETE succeeded but UPSERT failed; zone is
                            empty of txt_* records.
     """
+    literal = _env_literal(env)
     if not payload:
         chunks: list[str] = []
     elif shared_secret_hex is not None:
@@ -192,7 +215,7 @@ def write_bytes(
         chunks = _chunk_and_encrypt(payload, inner_key, outer_key)
     else:
         chunks = _chunk_message(base64.b64encode(payload).decode("ascii"))
-    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id)
+    return _write_chunks_to_route53(chunks, role_arn, hostname, hosted_zone_id, literal)
 
 
 # ---------------------------------------------------------------------------
@@ -204,9 +227,10 @@ def _write_chunks_to_route53(
     role_arn: str,
     hostname: str,
     hosted_zone_id: str,
+    env_literal: str,
 ) -> WriteState:
     """
-    Assume *role_arn*, then list-delete-upsert txt_*.<hostname> records.
+    Assume *role_arn*, then list-delete-upsert txt_{env_literal}_*.<hostname> records.
 
     chunks=[] means delete existing records only (clear-only behavior).
     """
@@ -215,17 +239,17 @@ def _write_chunks_to_route53(
         return "failed_at_init"
 
     try:
-        existing = _list_existing_txt_records(route53, hosted_zone_id, hostname)
+        existing = _list_existing_txt_records(route53, hosted_zone_id, hostname, env_literal)
     except Exception as exc:
         logger.error(
-            "Failed to list txt_*.%s records in zone %s: %s",
-            hostname, hosted_zone_id, exc, exc_info=True,
+            "Failed to list txt_%s_*.%s records in zone %s: %s",
+            env_literal, hostname, hosted_zone_id, exc, exc_info=True,
         )
         return "failed_at_delete"
 
     logger.info(
-        "Found %d existing txt_*.%s record(s) in zone %s.",
-        len(existing), hostname, hosted_zone_id,
+        "Found %d existing txt_%s_*.%s record(s) in zone %s.",
+        len(existing), env_literal, hostname, hosted_zone_id,
     )
 
     if existing:
@@ -239,13 +263,13 @@ def _write_chunks_to_route53(
             )
         except Exception as exc:
             logger.error(
-                "Failed to delete txt_*.%s records in zone %s: %s",
-                hostname, hosted_zone_id, exc, exc_info=True,
+                "Failed to delete txt_%s_*.%s records in zone %s: %s",
+                env_literal, hostname, hosted_zone_id, exc, exc_info=True,
             )
             return "failed_at_delete"
         logger.info(
-            "Deleted %d txt_*.%s record(s) in zone %s.",
-            len(existing), hostname, hosted_zone_id,
+            "Deleted %d txt_%s_*.%s record(s) in zone %s.",
+            len(existing), env_literal, hostname, hosted_zone_id,
         )
 
     if not chunks:
@@ -256,19 +280,19 @@ def _write_chunks_to_route53(
             HostedZoneId=hosted_zone_id,
             ChangeBatch={
                 "Comment": "dns_writer: writing new txt_* records",
-                "Changes": _build_upsert_changes(chunks, hostname),
+                "Changes": _build_upsert_changes(chunks, hostname, env_literal),
             },
         )
     except Exception as exc:
         logger.error(
-            "Failed to upsert txt_*.%s records in zone %s: %s",
-            hostname, hosted_zone_id, exc, exc_info=True,
+            "Failed to upsert txt_%s_*.%s records in zone %s: %s",
+            env_literal, hostname, hosted_zone_id, exc, exc_info=True,
         )
         return "failed_at_insert"
 
     logger.info(
-        "Upserted %d txt_*.%s record(s) in zone %s.",
-        len(chunks), hostname, hosted_zone_id,
+        "Upserted %d txt_%s_*.%s record(s) in zone %s.",
+        len(chunks), env_literal, hostname, hosted_zone_id,
     )
     return "ok"
 
@@ -315,12 +339,13 @@ def _list_existing_txt_records(
     client: Any,
     hosted_zone_id: str,
     hostname: str,
+    env_literal: str,
 ) -> list[dict]:
     """
     Page through the hosted zone and return every TXT record whose name
-    matches `txt_<digits>.<hostname>`. Route 53 returns names in
-    canonical FQDN form (with a trailing dot); the matcher tolerates
-    that.
+    matches `txt_{env_literal}_<digits>.<hostname>`. Route 53 returns names
+    in canonical FQDN form (with a trailing dot); the matcher tolerates that.
+    Only the current environment's records are returned; other envs are ignored.
     """
     matched: list[dict] = []
     kwargs: dict = {"HostedZoneId": hosted_zone_id}
@@ -329,7 +354,7 @@ def _list_existing_txt_records(
         for record in response["ResourceRecordSets"]:
             if record["Type"] != "TXT":
                 continue
-            if _is_managed_record_name(record["Name"], hostname):
+            if _is_managed_record_name(record["Name"], hostname, env_literal):
                 matched.append(record)
         if not response.get("IsTruncated"):
             break
@@ -343,10 +368,11 @@ def _list_existing_txt_records(
     return matched
 
 
-def _is_managed_record_name(name: str, hostname: str) -> bool:
+def _is_managed_record_name(name: str, hostname: str, env_literal: str) -> bool:
     """
-    True if *name* has the form `txt_<digits>.<hostname>` (with optional
-    trailing dot on either side; Route 53 returns FQDN form).
+    True if *name* has the form `txt_{env_literal}_<digits>.<hostname>` (with
+    optional trailing dot; Route 53 returns FQDN form). Only matches the given
+    environment so records from other envs are never touched.
     """
     bare_name = name.rstrip(".")
     bare_host = hostname.rstrip(".")
@@ -354,7 +380,7 @@ def _is_managed_record_name(name: str, hostname: str) -> bool:
     if not bare_name.endswith(suffix):
         return False
     label = bare_name[: -len(suffix)]
-    return bool(re.fullmatch(r"txt_\d+", label))
+    return bool(re.fullmatch(rf"txt_{re.escape(env_literal)}_\d+", label))
 
 
 def _chunk_and_encrypt(
@@ -429,16 +455,16 @@ def _build_delete_changes(existing: list[dict]) -> list[dict]:
     ]
 
 
-def _build_upsert_changes(chunks: list[str], hostname: str) -> list[dict]:
+def _build_upsert_changes(chunks: list[str], hostname: str, env_literal: str) -> list[dict]:
     """
-    One UPSERT change per chunk, named by position: txt_0.<hostname>,
-    txt_1.<hostname>, ...
+    One UPSERT change per chunk, named by position:
+    txt_{env_literal}_0.<hostname>, txt_{env_literal}_1.<hostname>, ...
     """
     return [
         {
             "Action": "UPSERT",
             "ResourceRecordSet": {
-                "Name": f"txt_{i}.{hostname}",
+                "Name": f"txt_{env_literal}_{i}.{hostname}",
                 "Type": "TXT",
                 "TTL": _RECORD_TTL,
                 "ResourceRecords": [{"Value": _format_txt_value(chunk)}],

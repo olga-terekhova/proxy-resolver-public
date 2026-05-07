@@ -67,6 +67,7 @@ services:
       - OUTPUT_S3_KEY=${OUTPUT_S3_KEY:-config.json.gz}
       - DNS_HOSTNAME=${ROUTE53_HOSTNAME}
       - SHARED_SECRET_HEX=${SHARED_SECRET_HEX}
+      - DNS_ENV=${ENV}
     stdin_open: true
     tty: true
     command: bash
