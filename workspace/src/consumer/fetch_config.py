@@ -329,59 +329,88 @@ def validate_config(path: Path) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Fetch attempt (one pass with a given proxy or no proxy)
+# Orchestrator
 # ---------------------------------------------------------------------------
 
-def attempt_fetch(
+def run_fetch(
     session: boto3.Session | None,
     out_file: Path,
     function_name: str | None,
     bucket: str | None,
     key: str | None,
-    lambda_only: bool,
-    s3_only: bool,
-    dns_only: bool,
     hostname: str | None,
     shared_secret_hex: str | None,
-    env: str = "prod",
-) -> tuple[bool | None, bool | None, bool | None]:
+    env: str,
+    http_proxies: list[str],
+    socks_proxies: list[str],
+    lambda_on: bool,
+    s3_on: bool,
+    dns_on: bool,
+) -> bool:
     """
-    Run one complete fetch attempt. Proxy routing is controlled by the
-    HTTP_PROXY / HTTPS_PROXY environment variables set by the caller.
-    Returns (lambda_ok, s3_ok, dns_ok) using the True/False/None convention:
-      True  -- pathway attempted and succeeded
-      False -- pathway attempted and failed
-      None  -- pathway was not attempted
+    Try each pathway in order of preference, stopping at first success.
+    Proxied calls are preferred over direct; within each tier: lambda > s3 > dns.
+    Returns True if any pathway succeeded, False if all failed.
     """
-    lambda_ok: bool | None = None
-    s3_ok:     bool | None = None
-    dns_ok:    bool | None = None
+    def _set_http_proxy(addr: str) -> None:
+        url = f"http://{addr}"
+        os.environ["HTTP_PROXY"] = url
+        os.environ["HTTPS_PROXY"] = url
 
-    if s3_only:
-        s3_ok = fetch_from_s3(session, bucket, key, out_file)
+    def _clear_http_proxy() -> None:
+        os.environ.pop("HTTP_PROXY", None)
+        os.environ.pop("HTTPS_PROXY", None)
 
-    elif lambda_only:
-        lambda_ok = fetch_from_lambda(session, function_name, out_file)
+    # Step 1: lambda via each http proxy
+    if lambda_on:
+        for proxy_addr in http_proxies:
+            log.info("Trying HTTP proxy: %s", proxy_addr)
+            _set_http_proxy(proxy_addr)
+            try:
+                if fetch_from_lambda(session, function_name, out_file):
+                    return True
+            finally:
+                _clear_http_proxy()
 
-    elif dns_only:
-        dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file, env)
+    # Step 2: s3 via each http proxy
+    if s3_on:
+        for proxy_addr in http_proxies:
+            log.info("Trying HTTP proxy: %s", proxy_addr)
+            _set_http_proxy(proxy_addr)
+            try:
+                if fetch_from_s3(session, bucket, key, out_file):
+                    return True
+            finally:
+                _clear_http_proxy()
 
-    else:
-        lambda_ok = fetch_from_lambda(session, function_name, out_file)
-        if not lambda_ok:
-            log.warning("Lambda pathway failed. Falling back to S3.")
-            s3_ok = fetch_from_s3(session, bucket, key, out_file)
-            if not s3_ok:
-                if hostname and shared_secret_hex:
-                    log.warning("S3 pathway failed. Falling back to DNS.")
-                    dns_ok = fetch_from_dns(hostname, shared_secret_hex, out_file, env)
-                else:
-                    log.warning(
-                        "S3 pathway failed. DNS fallback unavailable: "
-                        "DNS_HOSTNAME or SHARED_SECRET_HEX not set."
-                    )
+    # Step 3: dns via each socks proxy (loop structure; socks wiring is REQ-34)
+    if dns_on:
+        for proxy_addr in socks_proxies:
+            log.info("Trying SOCKS proxy: %s", proxy_addr)
+            if fetch_from_dns(hostname, shared_secret_hex, out_file, env):
+                return True
 
-    return lambda_ok, s3_ok, dns_ok
+    attempted_proxied = (
+        (lambda_on and bool(http_proxies))
+        or (s3_on and bool(http_proxies))
+        or (dns_on and bool(socks_proxies))
+    )
+    if attempted_proxied:
+        log.warning("All proxied attempts failed. Trying direct connection.")
+
+    # Step 4: lambda direct
+    if lambda_on and fetch_from_lambda(session, function_name, out_file):
+        return True
+
+    # Step 5: s3 direct
+    if s3_on and fetch_from_s3(session, bucket, key, out_file):
+        return True
+
+    # Step 6: dns direct
+    if dns_on and fetch_from_dns(hostname, shared_secret_hex, out_file, env):
+        return True
+
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -401,6 +430,10 @@ def main() -> None:
     s3_only     = args.s3_only
     dns_only    = args.dns_only
     env         = os.environ.get("DNS_ENV", "prod").strip()
+
+    lambda_on = not s3_only and not dns_only
+    s3_on     = not lambda_only and not dns_only
+    dns_on    = not lambda_only and not s3_only
 
     # DNS credentials: required for --dns-only; optional in default mode
     # (missing vars disable the DNS fallback with a warning at attempt time).
@@ -435,70 +468,14 @@ def main() -> None:
         BUCKET        = None
         KEY           = None
 
-    # ------------------------------------------------------------------
-    # Try each proxy in order; stop as soon as any attempt succeeds.
-    # If no proxies were given, or all fail, run directly (no proxy).
-    #
-    # lambda_ok / s3_ok / dns_ok:
-    #   True  -- pathway attempted and succeeded
-    #   False -- pathway attempted and failed
-    #   None  -- pathway was not attempted
-    # ------------------------------------------------------------------
-
-    lambda_ok: bool | None = None
-    s3_ok:     bool | None = None
-    dns_ok:    bool | None = None
-
-    for proxy_addr in args.http_proxy:
-        http_proxy_url = f"http://{proxy_addr}"
-        log.info("Trying HTTP proxy: %s", http_proxy_url)
-        os.environ["HTTP_PROXY"] = http_proxy_url
-        os.environ["HTTPS_PROXY"] = http_proxy_url
-        lambda_ok, s3_ok, dns_ok = attempt_fetch(
-            session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only, dns_only, hostname, shared_secret_hex, env,
-        )
-        if any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
-            break
-
-    # Clear proxy env vars before the direct attempt.
-    os.environ.pop("HTTP_PROXY", None)
-    os.environ.pop("HTTPS_PROXY", None)
-
-    if not any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
-        # No proxy succeeded (or no proxies were provided); run directly.
-        if args.http_proxy:
-            log.warning("All proxies failed. Attempting direct connection.")
-        lambda_ok, s3_ok, dns_ok = attempt_fetch(
-            session, out_file, FUNCTION_NAME, BUCKET, KEY,
-            lambda_only, s3_only, dns_only, hostname, shared_secret_hex, env,
-        )
-
-    # ------------------------------------------------------------------
-    # Check that at least one pathway succeeded.
-    # ------------------------------------------------------------------
-
-    attempted = [ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None]
-    if not any(attempted):
+    if not run_fetch(
+        session, out_file, FUNCTION_NAME, BUCKET, KEY,
+        hostname, shared_secret_hex, env,
+        args.http_proxy, args.socks_proxy,
+        lambda_on, s3_on, dns_on,
+    ):
         log.error("All attempted pathways failed. No config was saved.")
         sys.exit(1)
-
-    # Summarise pathway outcomes.
-    if lambda_ok is not None:
-        if lambda_ok:
-            log.info("Lambda pathway: OK")
-        else:
-            log.error("Lambda pathway: FAILED (see errors above)")
-    if s3_ok is not None:
-        if s3_ok:
-            log.info("S3 pathway: OK")
-        else:
-            log.error("S3 pathway: FAILED (see errors above)")
-    if dns_ok is not None:
-        if dns_ok:
-            log.info("DNS pathway: OK")
-        else:
-            log.error("DNS pathway: FAILED (see errors above)")
 
     # ------------------------------------------------------------------
     # Validate the single output file (post-run summary; not a retry gate).
