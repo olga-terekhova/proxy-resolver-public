@@ -24,7 +24,8 @@ The script exits with a non-zero status if:
 
 Usage:
     python fetch_config.py [--output-file <path>] [--lambda-only | --s3-only | --dns-only]
-                           [--proxy IP:PORT [--proxy IP:PORT ...]]
+                           [--http-proxy IP:PORT [--http-proxy IP:PORT ...]]
+                           [--socks-proxy IP:PORT [--socks-proxy IP:PORT ...]]
 
 Required environment variables:
     AWS_ACCESS_KEY_ID       proxy-config-consumer access key (not needed with --dns-only)
@@ -47,11 +48,12 @@ Options:
     --lambda-only           Fetch from Lambda only; do not fall back to S3 or DNS.
     --s3-only               Fetch from S3 only; skip Lambda and DNS.
     --dns-only              Fetch from DNS TXT records only; skip Lambda and S3.
-    --proxy IP:PORT         Route boto3 traffic through an HTTP proxy. May be repeated.
+    --http-proxy IP:PORT    Route boto3 traffic through an HTTP proxy. May be repeated.
                             Each proxy is tried in order; if all fail (or none are
-                            given), a direct connection is used. SOCKS5 proxies are
-                            not supported; use an HTTP proxy or an HTTP-to-SOCKS forwarder.
-                            Not yet effective for --dns-only (DNS proxy support planned).
+                            given), a direct connection is used.
+    --socks-proxy IP:PORT   Route DNS traffic through a SOCKS5 proxy. May be repeated;
+                            each is tried in order before falling back to a direct
+                            connection.
 
 Output:
     <output-file>   decompressed config JSON (written by whichever pathway succeeds)
@@ -121,13 +123,32 @@ def parse_args() -> argparse.Namespace:
         help="Fetch from DNS TXT records only; skip Lambda and S3.",
     )
     parser.add_argument(
-        "--proxy",
+        "--http-proxy",
         action="append",
         default=[],
+        dest="http_proxy",
         metavar="IP:PORT",
         help=(
             "HTTP proxy address (IP:port) for boto3 traffic. "
             "May be repeated; each is tried in order before falling back to direct connection."
+        ),
+    )
+    parser.add_argument(
+        "--proxy",
+        action="append",
+        dest="http_proxy",
+        metavar="IP:PORT",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--socks-proxy",
+        action="append",
+        default=[],
+        dest="socks_proxy",
+        metavar="IP:PORT",
+        help=(
+            "Route DNS traffic through a SOCKS5 proxy (IP:port). "
+            "May be repeated; each is tried in order before falling back to a direct connection."
         ),
     )
     return parser.parse_args()
@@ -428,11 +449,11 @@ def main() -> None:
     s3_ok:     bool | None = None
     dns_ok:    bool | None = None
 
-    for proxy_addr in args.proxy:
-        proxy_url = f"http://{proxy_addr}"
-        log.info("Trying proxy: %s", proxy_url)
-        os.environ["HTTP_PROXY"] = proxy_url
-        os.environ["HTTPS_PROXY"] = proxy_url
+    for proxy_addr in args.http_proxy:
+        http_proxy_url = f"http://{proxy_addr}"
+        log.info("Trying HTTP proxy: %s", http_proxy_url)
+        os.environ["HTTP_PROXY"] = http_proxy_url
+        os.environ["HTTPS_PROXY"] = http_proxy_url
         lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
             lambda_only, s3_only, dns_only, hostname, shared_secret_hex, env,
@@ -446,7 +467,7 @@ def main() -> None:
 
     if not any(ok for ok in (lambda_ok, s3_ok, dns_ok) if ok is not None):
         # No proxy succeeded (or no proxies were provided); run directly.
-        if args.proxy:
+        if args.http_proxy:
             log.warning("All proxies failed. Attempting direct connection.")
         lambda_ok, s3_ok, dns_ok = attempt_fetch(
             session, out_file, FUNCTION_NAME, BUCKET, KEY,
