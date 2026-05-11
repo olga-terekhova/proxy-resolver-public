@@ -357,8 +357,11 @@ def _make_dns_sock(proxy_host: str, proxy_port: int) -> socks.socksocket | None:
             sock.set_proxy(socks.SOCKS5, proxy_host, proxy_port, rdns=True)
             sock.settimeout(5)
             sock.connect((resolver_ip, resolver_port))
+        except socks.ProxyConnectionError as exc:
+            log.warning("[DNS] SOCKS proxy %s:%d is not reachable: %s", proxy_host, proxy_port, exc)
+            return None
         except Exception as exc:
-            log.warning("[DNS] SOCKS connect to %s:%d failed: %s", resolver_ip, resolver_port, exc)
+            log.warning("[DNS] SOCKS connect to resolver %s:%d failed: %s", resolver_ip, resolver_port, exc)
             continue
 
         try:
