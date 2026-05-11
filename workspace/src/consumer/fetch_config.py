@@ -69,10 +69,21 @@ import sys
 import tempfile
 from pathlib import Path
 
+import socks
+
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 
 from dns_reader import fetch_from_dns
+
+_DNS_RESOLVERS = [
+    ("8.8.8.8",         53),   # Google
+    ("8.8.4.4",         53),   # Google alt
+    ("1.1.1.1",         53),   # Cloudflare
+    ("1.0.0.1",         53),   # Cloudflare alt
+    ("9.9.9.9",         53),   # Quad9
+    ("149.112.112.112", 53),   # Quad9 alt
+]
 
 logging.basicConfig(
     level=logging.INFO,
@@ -328,6 +339,44 @@ def validate_config(path: Path) -> bool:
     return True
 
 
+def _make_dns_sock(proxy_host: str, proxy_port: int) -> socks.socksocket | None:
+    """
+    Try each known DNS resolver in order through the given SOCKS5h proxy.
+    Send a test query to verify the resolver actually responds before returning.
+    Returns a connected socket on first success, or None if all resolvers fail.
+    """
+    import dns.message
+    import dns.query
+    import dns.rdatatype
+
+    for resolver_ip, resolver_port in _DNS_RESOLVERS:
+        log.info("[DNS] Trying resolver %s:%d via SOCKS proxy %s:%d",
+                 resolver_ip, resolver_port, proxy_host, proxy_port)
+        try:
+            sock = socks.socksocket()
+            sock.set_proxy(socks.SOCKS5, proxy_host, proxy_port, rdns=True)
+            sock.settimeout(5)
+            sock.connect((resolver_ip, resolver_port))
+        except Exception as exc:
+            log.warning("[DNS] SOCKS connect to %s:%d failed: %s", resolver_ip, resolver_port, exc)
+            continue
+
+        try:
+            q = dns.message.make_query("example.com", dns.rdatatype.TXT)
+            r = dns.query.tcp(q, resolver_ip, sock=sock)
+            if r.rcode() == dns.rcode.NOERROR:
+                log.info("[DNS] Resolver %s:%d OK", resolver_ip, resolver_port)
+                return sock
+            log.warning("[DNS] Resolver %s:%d rcode=%s", resolver_ip, resolver_port,
+                        dns.rcode.to_text(r.rcode()))
+        except Exception as exc:
+            log.warning("[DNS] Test query to %s:%d failed: %s", resolver_ip, resolver_port, exc)
+
+        sock.close()
+
+    log.error("[DNS] All resolvers failed via SOCKS proxy %s:%d", proxy_host, proxy_port)
+    return None
+
 # ---------------------------------------------------------------------------
 # Orchestrator
 # ---------------------------------------------------------------------------
@@ -383,12 +432,20 @@ def run_fetch(
             finally:
                 _clear_http_proxy()
 
-    # Step 3: dns via each socks proxy (loop structure; socks wiring is REQ-34)
+    # Step 3: dns via each socks proxy
     if dns_on:
         for proxy_addr in socks_proxies:
-            log.info("Trying SOCKS proxy: %s", proxy_addr)
-            if fetch_from_dns(hostname, shared_secret_hex, out_file, env):
-                return True
+            log.info("[DNS] Trying SOCKS proxy: %s", proxy_addr)
+            proxy_host, proxy_port_str = proxy_addr.rsplit(":", 1)
+            proxy_port = int(proxy_port_str)
+            sock = _make_dns_sock(proxy_host, proxy_port)
+            if sock is None:
+                continue
+            try:
+                if fetch_from_dns(hostname, shared_secret_hex, out_file, env, sock=sock):
+                    return True
+            finally:
+                sock.close()
 
     attempted_proxied = (
         (lambda_on and bool(http_proxies))
