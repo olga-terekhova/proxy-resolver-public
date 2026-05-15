@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- generated-by: generate.py | source: diagram.yaml | do-not-edit-ids -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd" width="1920" height="1080" viewBox="0 0 1920 1080" version="1.1">
+  <defs>
+    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#4a4a4a"/>
+    </marker>
+  </defs>
+  <g id="_groups_layer">
+    <rect id="payload" x="460.00" y="290.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
+    <text id="payload_lbl" x="468.00" y="306.00" style="font-family:Calibri;font-size:14px;fill:#000000;">payload</text>
+    <rect id="s3_bucket" x="460.00" y="450.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
+    <text id="s3_bucket_lbl" x="468.00" y="466.00" style="font-family:Calibri;font-size:14px;fill:#000000;">S3 bucket</text>
+    <rect id="dns_txt_records" x="460.00" y="614.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
+    <text id="dns_txt_records_lbl" x="468.00" y="630.00" style="font-family:Calibri;font-size:14px;fill:#000000;">DNS TXT records</text>
+    <rect id="sing_box" x="866.00" y="310.00" width="190.00" height="350.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
+    <text id="sing_box_lbl" x="874.00" y="326.00" style="font-family:Calibri;font-size:14px;fill:#000000;">sing-box</text>
+  </g>
+  <g id="_shapes_layer">
+    <rect id="config_generator" x="60.00" y="470.00" width="220.00" height="60.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="config_generator_lbl" x="170.00" y="500.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">config generator</text>
+    <rect id="proxy_urls" x="80.00" y="188.00" width="160.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="proxy_urls_lbl" x="160.00" y="213.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">proxy URLs</text>
+    <rect id="consumer" x="1228.00" y="455.00" width="180.00" height="60.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="consumer_lbl" x="1318.00" y="485.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">consumer</text>
+    <rect id="json_config_payload" x="480.00" y="320.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="json_config_payload_lbl" x="555.00" y="345.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
+    <rect id="json_config_s3" x="480.00" y="480.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="json_config_s3_lbl" x="555.00" y="505.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
+    <rect id="json_config_dns" x="480.00" y="644.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="json_config_dns_lbl" x="555.00" y="669.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
+    <rect id="http_proxy" x="886.00" y="425.62" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="http_proxy_lbl" x="961.00" y="450.62" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">http proxy</text>
+    <rect id="socks_proxy" x="886.00" y="475.62" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="socks_proxy_lbl" x="961.00" y="500.62" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">socks proxy</text>
+    <rect id="json_config_singbox" x="886.00" y="590.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
+    <text id="json_config_singbox_lbl" x="961.00" y="615.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
+  </g>
+  <g id="_connectors_layer">
+    <path xmlns:ns0="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_proxy_urls_to_config" d="m 167.01299,239.4026 c -36.67,56.67 -42.58115,67.93499 -40.57143,112.49351 C 128.45128,396.45462 130,413.33 170,470" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns0:nodetypes="czc"/>
+    <path xmlns:ns1="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_proxy_urls" d="m 170,470 c 40,-56.67 40.71541,-95.47156 38.64935,-129.32467 -2.06606,-33.85311 1.69364,-44.60273 -41.63636,-101.27273" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns1:nodetypes="czc"/>
+    <path xmlns:ns2="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_consumer_to_config" d="M 1228,455 C 1180.2724,452.68259 1056.637,426.80296 963.19732,429.86126 896.17892,432.05479 841.33425,413.96943 778.58941,366.545 715.84457,319.12057 670.22725,264.8971 562.576,262.43674 454.92475,259.97638 307.67278,310.97609 280,470" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns2:nodetypes="csszc"/>
+    <path xmlns:ns3="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_payload" d="M 280,500 C 319.82599,466.11461 371.15513,374.71348 480,360" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns3:nodetypes="cc"/>
+    <path xmlns:ns4="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_s3" d="m 280,500 c 48.77288,16.89169 130.77708,15.88959 200,20" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns4:nodetypes="cc"/>
+    <path xmlns:ns5="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_dns" d="m 280,500 c 51.32914,75.39273 132.05521,169.95738 200,184" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns5:nodetypes="cc"/>
+    <path xmlns:ns6="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_payload_to_consumer" d="m 630,360 c 198.33,58.33 206.40083,80.36158 337.8354,78.0309 131.4346,-2.33067 168.3177,31.78941 258.2474,31.0285" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns6:nodetypes="czc"/>
+    <path xmlns:ns7="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_s3_to_consumer" d="m 630,520 c 198.33,-43.33 208.08482,-51.66153 324.7931,-50.19355 116.7083,1.46797 151.7549,5.8686 272.3718,12.63729" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns7:nodetypes="czc"/>
+    <path xmlns:ns8="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_dns_to_consumer" d="M 630,684 C 786.1518,560.82685 829.226,516.61559 952.76813,513.32209 1076.3103,510.02859 1116.33,516.67 1228,515" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns8:nodetypes="czc"/>
+    <path xmlns:ns9="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_consumer_to_singbox_config" d="M 1312.7994,513.1188 C 1275.4924,557.96879 1124.4321,621.99069 1036,640" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns9:nodetypes="cc"/>
+  </g>
+</svg>
