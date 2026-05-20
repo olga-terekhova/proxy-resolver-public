@@ -445,7 +445,8 @@ def run_fetch(
             if sock is None:
                 continue
             try:
-                if fetch_from_dns(hostname, shared_secret_hex, out_file, env, sock=sock):
+                if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
+                                  connection_type="sock", sock=sock):
                     return True
             finally:
                 sock.close()
@@ -466,9 +467,19 @@ def run_fetch(
     if s3_on and fetch_from_s3(session, bucket, key, out_file):
         return True
 
-    # Step 6: dns direct
-    if dns_on and fetch_from_dns(hostname, shared_secret_hex, out_file, env):
-        return True
+    # Step 6: dns direct - public resolvers via TCP, then UDP, then system/ISP
+    if dns_on:
+        for resolver_ip, _port in _DNS_RESOLVERS:
+            if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
+                              connection_type="tcp", resolver=resolver_ip):
+                return True
+        for resolver_ip, _port in _DNS_RESOLVERS:
+            if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
+                              connection_type="udp", resolver=resolver_ip):
+                return True
+        if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
+                          connection_type="system"):
+            return True
 
     return False
 

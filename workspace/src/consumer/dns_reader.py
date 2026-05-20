@@ -9,7 +9,7 @@ Each record holds one base64-encoded ciphertext chunk. The first byte of
 the first decrypted chunk is a header carrying the total chunk count.
 
 Public API:
-    fetch_from_dns(hostname, shared_secret_hex, out_file, env, sock=None) -> bool
+    fetch_from_dns(hostname, shared_secret_hex, out_file, env, *, connection_type, resolver=None, sock=None) -> bool
 """
 
 import base64
@@ -20,9 +20,11 @@ import socket
 import tempfile
 from pathlib import Path
 
+import dns.exception
 import dns.message
 import dns.query
 import dns.rdatatype
+import dns.resolver
 
 import encryption
 
@@ -39,22 +41,37 @@ def _env_literal(env: str) -> str:
     return _ENV_LITERALS[key]
 
 
-_DNS_SERVER = "8.8.8.8"
-
-
-def _lookup_txt(hostname: str, sock: socket.socket | None = None) -> str:
+def _lookup_txt(
+    hostname: str,
+    connection_type: str,
+    resolver: str | None = None,
+    sock: socket.socket | None = None,
+) -> str:
     """Resolve a TXT record and return its content as a single ASCII string.
 
-    Uses DNS over TCP. If sock is provided it must be a connected socket
-    (e.g. a PySocks socket tunnelled through a SOCKS5 proxy); otherwise a
-    direct TCP connection to 8.8.8.8:53 is made.
+    connection_type controls the transport:
+      "sock"   - TCP through the provided pre-connected socket (proxy path);
+                 resolver is ignored because dnspython uses the socket directly.
+      "tcp"    - TCP directly to the given resolver IP.
+      "udp"    - UDP directly to the given resolver IP.
+      "system" - system/ISP resolver via dns.resolver.resolve.
     """
     print(hostname)
+    if connection_type == "system":
+        answer = dns.resolver.resolve(hostname, "TXT")
+        rdata = next(iter(answer))
+        return b"".join(rdata.strings).decode("ascii")
+
     query = dns.message.make_query(hostname, dns.rdatatype.TXT)
-    # _DNS_SERVER is the target for direct connections (sock=None).
-    # When sock is provided it is already connected to the chosen resolver;
-    # dnspython ignores the where argument in that case.
-    response = dns.query.tcp(query, _DNS_SERVER, port=53, sock=sock)
+    if connection_type == "sock":
+        response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock)
+    elif connection_type == "tcp":
+        response = dns.query.tcp(query, resolver, port=53)
+    elif connection_type == "udp":
+        response = dns.query.udp(query, resolver, port=53, timeout=3)
+    else:
+        raise ValueError(f"Unknown connection_type: {connection_type!r}")
+
     rdata = next(iter(response.answer[0]))
     return b"".join(rdata.strings).decode("ascii")
 
@@ -71,13 +88,15 @@ def fetch_from_dns(
     shared_secret_hex: str,
     out_file: Path,
     env: str = "prod",
+    *,
+    connection_type: str,
+    resolver: str | None = None,
     sock: socket.socket | None = None,
 ) -> bool:
     """
     Read, decrypt, decompress, and save the payload from txt_{env_literal}_*.<hostname>.
 
-    sock: an already-connected socket to reuse for all DNS queries (e.g. a PySocks
-    socket tunnelled through a SOCKS5 proxy). None means direct TCP to 8.8.8.8:53.
+    connection_type / resolver / sock: forwarded to _lookup_txt for every chunk lookup.
     Returns True on success, False if any step fails (errors logged).
     """
     literal = _env_literal(env)
@@ -85,7 +104,7 @@ def fetch_from_dns(
     try:
         inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
 
-        b64_chunk0 = _lookup_txt(f"txt_{literal}_0.{hostname}", sock)
+        b64_chunk0 = _lookup_txt(f"txt_{literal}_0.{hostname}", connection_type, resolver, sock)
         chunk0_bytes = _decrypt_chunk(b64_chunk0, inner_key, outer_key)
 
         total_chunks = chunk0_bytes[0]
@@ -93,7 +112,7 @@ def fetch_from_dns(
         payload_parts = [chunk0_bytes[1:]]
 
         for i in range(1, total_chunks):
-            b64_chunk = _lookup_txt(f"txt_{literal}_{i}.{hostname}", sock)
+            b64_chunk = _lookup_txt(f"txt_{literal}_{i}.{hostname}", connection_type, resolver, sock)
             payload_parts.append(_decrypt_chunk(b64_chunk, inner_key, outer_key))
 
         payload = b"".join(payload_parts)
@@ -109,6 +128,10 @@ def fetch_from_dns(
         logger.info("[DNS] Config saved to %s", out_file)
         return True
 
+    except (OSError, dns.exception.Timeout) as exc:
+        logger.warning("[DNS] Connection failed (connection_type=%s, resolver=%s): %s",
+                       connection_type, resolver, exc)
+        return False
     except Exception as exc:
         logger.error("[DNS] Failed: %s", exc, exc_info=True)
         return False
