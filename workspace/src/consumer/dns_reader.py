@@ -128,7 +128,7 @@ def fetch_from_dns(
         logger.info("[DNS] Config saved to %s", out_file)
         return True
 
-    except (OSError, dns.exception.Timeout) as exc:
+    except (OSError, dns.exception.Timeout, dns.resolver.NXDOMAIN, dns.resolver.NoAnswer) as exc:
         logger.warning("[DNS] Connection failed (connection_type=%s, resolver=%s): %s",
                        connection_type, resolver, exc)
         return False
