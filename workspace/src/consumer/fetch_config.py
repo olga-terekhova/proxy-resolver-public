@@ -72,9 +72,20 @@ from pathlib import Path
 import socks
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
 from dns_reader import fetch_from_dns
+
+# Retries are disabled because run_fetch owns the fallback sequence; botocore retries
+# would only multiply hang time when AWS IPs are blocked. total_max_attempts=1 is used
+# instead of max_attempts=0 because botocore internally adds 1 to max_attempts before
+# storing it, making max_attempts misleading. total_max_attempts maps 1:1 to intent.
+_BOTO_CONFIG = Config(
+    connect_timeout=5,
+    read_timeout=20,
+    retries={"mode": "standard", "total_max_attempts": 1},
+)
 
 _DNS_RESOLVERS = [
     ("8.8.8.8",         53),   # Google
@@ -193,8 +204,7 @@ def fetch_from_lambda(
     """
     log.info("[Lambda] Invoking %s ...", function_name)
 
-    lam = session.client("lambda")
-
+    lam = session.client("lambda", config=_BOTO_CONFIG)
     try:
         response = lam.invoke(
             FunctionName=function_name,
@@ -272,7 +282,7 @@ def fetch_from_s3(
     """
     log.info("[S3] Fetching s3://%s/%s ...", bucket, key)
 
-    s3 = session.client("s3")
+    s3 = session.client("s3", config=_BOTO_CONFIG)
 
     try:
         obj = s3.get_object(Bucket=bucket, Key=key)
