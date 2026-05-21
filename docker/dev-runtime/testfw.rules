@@ -1,0 +1,13 @@
+# Test firewall rules -- applied by: docker compose exec consumer-test bash /etc/testfw/testfw.sh
+#
+# Syntax:
+#   ip <address>                          block all traffic to this IP
+#   port tcp <number>                     block outbound TCP to this port
+#   port udp <number>                     block outbound UDP to this port
+#   ip <address> port tcp <number>        block outbound TCP to this IP+port
+#   ip <address> port udp <number>        block outbound UDP to this IP+port
+#   host <hostname>                       block all traffic to resolved IPs (system resolver)
+#
+# Re-run the script to apply changes. An empty file clears all blocks.
+
+host lambda.ca-central-1.amazonaws.com

@@ -61,6 +61,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # diff, used by the serenity comparison scripts
     diffutils \
     tcpdump \
+    # iptables + iproute2 for the test firewall (testfw.sh)
+    iptables \
+    iproute2 \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Go toolchain (for serenity shim compilation) ----------------------------

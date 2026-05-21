@@ -55,8 +55,12 @@ services:
       - "2081:2081"
       - "2082:2082"
       - "16756:16756"
+    cap_add:
+      - NET_ADMIN
     volumes:
       - ./workspace:/workspace
+      - ./docker/dev-runtime/testfw.sh:/etc/testfw/testfw.sh:ro
+      - ./docker/dev-runtime/testfw.rules:/etc/testfw/testfw.rules:ro
     environment:
       - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
