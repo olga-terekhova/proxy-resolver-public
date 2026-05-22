@@ -56,17 +56,16 @@ def _lookup_txt(
       "udp"    - UDP directly to the given resolver IP.
       "system" - system/ISP resolver via dns.resolver.resolve.
     """
-    print(hostname)
     if connection_type == "system":
-        answer = dns.resolver.resolve(hostname, "TXT")
+        answer = dns.resolver.resolve(hostname, "TXT", lifetime=5)
         rdata = next(iter(answer))
         return b"".join(rdata.strings).decode("ascii")
 
     query = dns.message.make_query(hostname, dns.rdatatype.TXT)
     if connection_type == "sock":
-        response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock)
+        response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock, timeout=5)
     elif connection_type == "tcp":
-        response = dns.query.tcp(query, resolver, port=53)
+        response = dns.query.tcp(query, resolver, port=53, timeout=3)
     elif connection_type == "udp":
         response = dns.query.udp(query, resolver, port=53, timeout=3)
     else:
