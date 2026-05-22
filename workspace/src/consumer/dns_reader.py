@@ -21,6 +21,7 @@ import tempfile
 from pathlib import Path
 
 import dns.exception
+import dns.flags
 import dns.message
 import dns.query
 import dns.rdatatype
@@ -58,19 +59,28 @@ def _lookup_txt(
     """
     if connection_type == "system":
         answer = dns.resolver.resolve(hostname, "TXT", lifetime=5)
+        logger.info("[DNS System] Answer %s ...", answer )  # debug
         rdata = next(iter(answer))
         return b"".join(rdata.strings).decode("ascii")
 
-    query = dns.message.make_query(hostname, dns.rdatatype.TXT)
+    # payload=4096 is required for records up to 3952 bytes; the smaller 1232-byte
+    # recommendation (DNS Flag Day 2020) would cause truncation for records this size.
+    query = dns.message.make_query(hostname, dns.rdatatype.TXT, use_edns=True, payload=4096) # will be lowered to 1232
     if connection_type == "sock":
         response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock, timeout=5)
     elif connection_type == "tcp":
         response = dns.query.tcp(query, resolver, port=53, timeout=3)
     elif connection_type == "udp":
+        logger.info("[DNS UDP] Reading query %s from %s ...", query, hostname )  # debug
         response = dns.query.udp(query, resolver, port=53, timeout=3)
+        logger.info("[DNS UDP] Response %s ...", response )          # debug
     else:
         raise ValueError(f"Unknown connection_type: {connection_type!r}")
 
+    if not response.answer:
+        tc = bool(response.flags & dns.flags.TC)
+        logger.warning("[DNS] Empty answer section (rcode=%s, TC=%s)", response.rcode(), tc)
+        raise dns.resolver.NoAnswer
     rdata = next(iter(response.answer[0]))
     return b"".join(rdata.strings).decode("ascii")
 
