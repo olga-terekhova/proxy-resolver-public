@@ -32,6 +32,11 @@ import encryption
 
 logger = logging.getLogger(__name__)
 
+# EDNS payload advertisement in DNS queries. Must be >= WireResponseSize for
+# _OUTER_CHUNK_BYTES = 1174: WireResponseSize = 1231 (worst-case 4-label hostname),
+# rounded up to 1250. Matches the chunk size set in dns_writer._OUTER_CHUNK_BYTES.
+_EDNS_PAYLOAD = 1250
+
 _ENV_LITERALS: dict[str, str] = {"dev": "d", "stg": "s", "prod": "p"}
 
 
@@ -63,9 +68,7 @@ def _lookup_txt(
         rdata = next(iter(answer))
         return b"".join(rdata.strings).decode("ascii")
 
-    # payload=4096 is required for records up to 3952 bytes; the smaller 1232-byte
-    # recommendation (DNS Flag Day 2020) would cause truncation for records this size.
-    query = dns.message.make_query(hostname, dns.rdatatype.TXT, use_edns=True, payload=4096) # will be lowered to 1232
+    query = dns.message.make_query(hostname, dns.rdatatype.TXT, use_edns=True, payload=_EDNS_PAYLOAD)
     if connection_type == "sock":
         response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock, timeout=5)
     elif connection_type == "tcp":

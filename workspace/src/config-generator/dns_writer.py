@@ -61,20 +61,29 @@ logger = logging.getLogger(__name__)
 # Constants
 # ---------------------------------------------------------------------------
 
-# Per-record content budget in bytes for the unencrypted path. Sized to
-# leave headroom under Route 53's per-ChangeBatch character limit (~32 KB).
-_OUTER_CHUNK_BYTES = 4000
+# Route 53 API character budget per TXT record (the single tunable).
+# 1174 sits in zone n=5 (1034-1291). EncChnkLen=1160 is divisible by 4 so no
+# base64 budget is wasted. WireResponseSize: 1223 bytes (DnsPacketOvh=58,
+# 3-label QNAME e.g. txt_d_0.example.com) or 1231 bytes (DnsPacketOvh=66,
+# 4-label QNAME e.g. txt_p_0.proxy.example.com). Assumes the hostname has
+# at most 3 dot-separated components; see PROJECT.md "DNS chunk size".
+_OUTER_CHUNK_BYTES = 1174
 
-# Route 53 TXT record content budget: 4000-char API limit minus 47 bytes of
-# quote/space syntax overhead: (255+3)*15+(128+2)=4000; 255*15+128=3953.
-_ROUTE53_CONTENT_BYTES = 3953
+# Number of 255-byte DNS character-strings per chunk and the Route 53 API
+# quote/space overhead they introduce. Both are derived from _OUTER_CHUNK_BYTES.
+_DNS_SUB_NUM = (_OUTER_CHUNK_BYTES - 2) // 258 + 1   # number of substrings
+_DNS_OVH     = 3 * (_DNS_SUB_NUM - 1) + 2             # chars spent on quotes+spaces
+
+# Bytes of actual base64 content per chunk after removing API formatting overhead.
+_ROUTE53_CONTENT_BYTES = _OUTER_CHUNK_BYTES - _DNS_OVH
 
 # 12-byte nonce + 16-byte Poly1305 tag; outer ChaCha20 mask is length-preserving.
 _ENCRYPTION_OVERHEAD_BYTES = 28
 
-# Largest plaintext byte count P where ceil((P+28)/3)*4 <= 3953 and
-# (P+28) % 3 == 0 (no base64 padding). At P=2936: (2936+28)/3=988, 988*4=3952.
-_PLAINTEXT_CHUNK_BYTES = 2936
+# Maximum plaintext bytes per chunk: largest multiple-of-3 ciphertext that fits
+# the base64 budget, minus encryption overhead. Satisfies (P+28) % 3 == 0 by
+# construction (3 * floor(x/4) is always divisible by 3).
+_PLAINTEXT_CHUNK_BYTES = 3 * (_ROUTE53_CONTENT_BYTES // 4) - _ENCRYPTION_OVERHEAD_BYTES
 
 # DNS protocol limit on each <character-string> within a TXT record value.
 # Each outer chunk is split into sub-strings of this size and joined as
