@@ -52,31 +52,30 @@ def _lookup_txt(
     connection_type: str,
     resolver: str | None = None,
     sock: socket.socket | None = None,
+    server_hostname: str | None = None,
 ) -> str:
     """Resolve a TXT record and return its content as a single ASCII string.
 
     connection_type controls the transport:
       "sock"   - TCP through the provided pre-connected socket (proxy path);
                  resolver is ignored because dnspython uses the socket directly.
-      "tcp"    - TCP directly to the given resolver IP.
+      "tls"    - DNS over TLS to port 853; server_hostname enables SNI and cert
+                 verification against the resolver's known hostname.
       "udp"    - UDP directly to the given resolver IP.
       "system" - system/ISP resolver via dns.resolver.resolve.
     """
     if connection_type == "system":
         answer = dns.resolver.resolve(hostname, "TXT", lifetime=5)
-        logger.info("[DNS System] Answer %s ...", answer )  # debug
         rdata = next(iter(answer))
         return b"".join(rdata.strings).decode("ascii")
 
     query = dns.message.make_query(hostname, dns.rdatatype.TXT, use_edns=True, payload=_EDNS_PAYLOAD)
     if connection_type == "sock":
         response = dns.query.tcp(query, "0.0.0.0", port=53, sock=sock, timeout=5)
-    elif connection_type == "tcp":
-        response = dns.query.tcp(query, resolver, port=53, timeout=3)
+    elif connection_type == "tls":
+        response = dns.query.tls(query, resolver, port=853, server_hostname=server_hostname, timeout=5)
     elif connection_type == "udp":
-        logger.info("[DNS UDP] Reading query %s from %s ...", query, hostname )  # debug
         response = dns.query.udp(query, resolver, port=53, timeout=3)
-        logger.info("[DNS UDP] Response %s ...", response )          # debug
     else:
         raise ValueError(f"Unknown connection_type: {connection_type!r}")
 
@@ -104,19 +103,20 @@ def fetch_from_dns(
     connection_type: str,
     resolver: str | None = None,
     sock: socket.socket | None = None,
+    server_hostname: str | None = None,
 ) -> bool:
     """
     Read, decrypt, decompress, and save the payload from txt_{env_literal}_*.<hostname>.
 
-    connection_type / resolver / sock: forwarded to _lookup_txt for every chunk lookup.
+    connection_type / resolver / sock / server_hostname: forwarded to _lookup_txt for every chunk lookup.
     Returns True on success, False if any step fails (errors logged).
     """
     literal = _env_literal(env)
-    logger.info("[DNS] Reading from %s (env=%s) ...", hostname, env.lower())
+    logger.info("[DNS][%s][%s %s] Reading from %s (env=%s) ...", connection_type, resolver, server_hostname, hostname, env.lower())
     try:
         inner_key, outer_key = encryption.derive_keys(bytes.fromhex(shared_secret_hex))
 
-        b64_chunk0 = _lookup_txt(f"txt_{literal}_0.{hostname}", connection_type, resolver, sock)
+        b64_chunk0 = _lookup_txt(f"txt_{literal}_0.{hostname}", connection_type, resolver, sock, server_hostname)
         chunk0_bytes = _decrypt_chunk(b64_chunk0, inner_key, outer_key)
 
         total_chunks = chunk0_bytes[0]
@@ -124,7 +124,7 @@ def fetch_from_dns(
         payload_parts = [chunk0_bytes[1:]]
 
         for i in range(1, total_chunks):
-            b64_chunk = _lookup_txt(f"txt_{literal}_{i}.{hostname}", connection_type, resolver, sock)
+            b64_chunk = _lookup_txt(f"txt_{literal}_{i}.{hostname}", connection_type, resolver, sock, server_hostname)
             payload_parts.append(_decrypt_chunk(b64_chunk, inner_key, outer_key))
 
         payload = b"".join(payload_parts)

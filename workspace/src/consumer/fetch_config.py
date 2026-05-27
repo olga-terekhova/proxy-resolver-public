@@ -88,12 +88,12 @@ _BOTO_CONFIG = Config(
 )
 
 _DNS_RESOLVERS = [
-    ("8.8.8.8",         53),   # Google
-    ("8.8.4.4",         53),   # Google alt
-    ("1.1.1.1",         53),   # Cloudflare
-    ("1.0.0.1",         53),   # Cloudflare alt
-    ("9.9.9.9",         53),   # Quad9
-    ("149.112.112.112", 53),   # Quad9 alt
+    ("8.8.8.8",         "dns.google"),       # Google
+    ("8.8.4.4",         "dns.google"),       # Google alt
+    ("1.1.1.1",         "one.one.one.one"),  # Cloudflare
+    ("1.0.0.1",         "one.one.one.one"),  # Cloudflare alt
+    ("9.9.9.9",         "dns.quad9.net"),    # Quad9
+    ("149.112.112.112", "dns.quad9.net"),    # Quad9 alt
 ]
 
 logging.basicConfig(
@@ -359,31 +359,31 @@ def _make_dns_sock(proxy_host: str, proxy_port: int) -> socks.socksocket | None:
     import dns.query
     import dns.rdatatype
 
-    for resolver_ip, resolver_port in _DNS_RESOLVERS:
-        log.info("[DNS] Trying resolver %s:%d via SOCKS proxy %s:%d",
-                 resolver_ip, resolver_port, proxy_host, proxy_port)
+    for resolver_ip, _hostname in _DNS_RESOLVERS:
+        log.info("[DNS] Trying resolver %s:53 via SOCKS proxy %s:%d",
+                 resolver_ip, proxy_host, proxy_port)
         try:
             sock = socks.socksocket()
             sock.set_proxy(socks.SOCKS5, proxy_host, proxy_port, rdns=True)
             sock.settimeout(5)
-            sock.connect((resolver_ip, resolver_port))
+            sock.connect((resolver_ip, 53))
         except socks.ProxyConnectionError as exc:
             log.warning("[DNS] SOCKS proxy %s:%d is not reachable: %s", proxy_host, proxy_port, exc)
             return None
         except Exception as exc:
-            log.warning("[DNS] SOCKS connect to resolver %s:%d failed: %s", resolver_ip, resolver_port, exc)
+            log.warning("[DNS] SOCKS connect to resolver %s:53 failed: %s", resolver_ip, exc)
             continue
 
         try:
             q = dns.message.make_query("example.com", dns.rdatatype.TXT)
             r = dns.query.tcp(q, resolver_ip, sock=sock)
             if r.rcode() == dns.rcode.NOERROR:
-                log.info("[DNS] Resolver %s:%d OK", resolver_ip, resolver_port)
+                log.info("[DNS] Resolver %s:53 OK", resolver_ip)
                 return sock
-            log.warning("[DNS] Resolver %s:%d rcode=%s", resolver_ip, resolver_port,
+            log.warning("[DNS] Resolver %s:53 rcode=%s", resolver_ip,
                         dns.rcode.to_text(r.rcode()))
         except Exception as exc:
-            log.warning("[DNS] Test query to %s:%d failed: %s", resolver_ip, resolver_port, exc)
+            log.warning("[DNS] Test query to %s:53 failed: %s", resolver_ip, exc)
 
         sock.close()
 
@@ -477,13 +477,14 @@ def run_fetch(
     if s3_on and fetch_from_s3(session, bucket, key, out_file):
         return True
 
-    # Step 6: dns direct - public resolvers via TCP, then UDP, then system/ISP
+    # Step 6: dns direct - public resolvers via TLS, then UDP, then system/ISP
     if dns_on:
-        for resolver_ip, _port in _DNS_RESOLVERS:
+        for resolver_ip, server_hostname in _DNS_RESOLVERS:
             if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
-                              connection_type="tcp", resolver=resolver_ip):
+                              connection_type="tls", resolver=resolver_ip,
+                              server_hostname=server_hostname):
                 return True
-        for resolver_ip, _port in _DNS_RESOLVERS:
+        for resolver_ip, _hostname in _DNS_RESOLVERS:
             if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
                               connection_type="udp", resolver=resolver_ip):
                 return True
