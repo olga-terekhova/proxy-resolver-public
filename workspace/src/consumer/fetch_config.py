@@ -69,13 +69,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-import socks
-
 import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 
-from dns_reader import fetch_from_dns
+from dns_reader import DNS_RESOLVERS, fetch_from_dns, make_dns_sock
 
 # Retries are disabled because run_fetch owns the fallback sequence; botocore retries
 # would only multiply hang time when AWS IPs are blocked. total_max_attempts=1 is used
@@ -86,15 +84,6 @@ _BOTO_CONFIG = Config(
     read_timeout=20,
     retries={"mode": "standard", "total_max_attempts": 1},
 )
-
-_DNS_RESOLVERS = [
-    ("8.8.8.8",         "dns.google"),       # Google
-    ("8.8.4.4",         "dns.google"),       # Google alt
-    ("1.1.1.1",         "one.one.one.one"),  # Cloudflare
-    ("1.0.0.1",         "one.one.one.one"),  # Cloudflare alt
-    ("9.9.9.9",         "dns.quad9.net"),    # Quad9
-    ("149.112.112.112", "dns.quad9.net"),    # Quad9 alt
-]
 
 logging.basicConfig(
     level=logging.INFO,
@@ -349,47 +338,6 @@ def validate_config(path: Path) -> bool:
     return True
 
 
-def _make_dns_sock(proxy_host: str, proxy_port: int) -> socks.socksocket | None:
-    """
-    Try each known DNS resolver in order through the given SOCKS5h proxy.
-    Send a test query to verify the resolver actually responds before returning.
-    Returns a connected socket on first success, or None if all resolvers fail.
-    """
-    import dns.message
-    import dns.query
-    import dns.rdatatype
-
-    for resolver_ip, _hostname in _DNS_RESOLVERS:
-        log.info("[DNS] Trying resolver %s:53 via SOCKS proxy %s:%d",
-                 resolver_ip, proxy_host, proxy_port)
-        try:
-            sock = socks.socksocket()
-            sock.set_proxy(socks.SOCKS5, proxy_host, proxy_port, rdns=True)
-            sock.settimeout(5)
-            sock.connect((resolver_ip, 53))
-        except socks.ProxyConnectionError as exc:
-            log.warning("[DNS] SOCKS proxy %s:%d is not reachable: %s", proxy_host, proxy_port, exc)
-            return None
-        except Exception as exc:
-            log.warning("[DNS] SOCKS connect to resolver %s:53 failed: %s", resolver_ip, exc)
-            continue
-
-        try:
-            q = dns.message.make_query("example.com", dns.rdatatype.TXT)
-            r = dns.query.tcp(q, resolver_ip, sock=sock)
-            if r.rcode() == dns.rcode.NOERROR:
-                log.info("[DNS] Resolver %s:53 OK", resolver_ip)
-                return sock
-            log.warning("[DNS] Resolver %s:53 rcode=%s", resolver_ip,
-                        dns.rcode.to_text(r.rcode()))
-        except Exception as exc:
-            log.warning("[DNS] Test query to %s:53 failed: %s", resolver_ip, exc)
-
-        sock.close()
-
-    log.error("[DNS] All resolvers failed via SOCKS proxy %s:%d", proxy_host, proxy_port)
-    return None
-
 # ---------------------------------------------------------------------------
 # Orchestrator
 # ---------------------------------------------------------------------------
@@ -451,7 +399,7 @@ def run_fetch(
             log.info("[DNS] Trying SOCKS proxy: %s", proxy_addr)
             proxy_host, proxy_port_str = proxy_addr.rsplit(":", 1)
             proxy_port = int(proxy_port_str)
-            sock = _make_dns_sock(proxy_host, proxy_port)
+            sock = make_dns_sock(proxy_host, proxy_port)
             if sock is None:
                 continue
             try:
@@ -479,12 +427,12 @@ def run_fetch(
 
     # Step 6: dns direct - public resolvers via TLS, then UDP, then system/ISP
     if dns_on:
-        for resolver_ip, server_hostname in _DNS_RESOLVERS:
+        for resolver_ip, server_hostname in DNS_RESOLVERS:
             if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
                               connection_type="tls", resolver=resolver_ip,
                               server_hostname=server_hostname):
                 return True
-        for resolver_ip, _hostname in _DNS_RESOLVERS:
+        for resolver_ip, _hostname in DNS_RESOLVERS:
             if fetch_from_dns(hostname, shared_secret_hex, out_file, env,
                               connection_type="udp", resolver=resolver_ip):
                 return True

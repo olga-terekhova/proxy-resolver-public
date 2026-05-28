@@ -9,6 +9,8 @@ Each record holds one base64-encoded ciphertext chunk. The first byte of
 the first decrypted chunk is a header carrying the total chunk count.
 
 Public API:
+    DNS_RESOLVERS                    -- ordered list of (ip, dot_hostname) tuples
+    make_dns_sock(proxy_host, proxy_port) -> socket | None
     fetch_from_dns(hostname, shared_secret_hex, out_file, env, *, connection_type, resolver=None, sock=None) -> bool
 """
 
@@ -26,6 +28,7 @@ import dns.message
 import dns.query
 import dns.rdatatype
 import dns.resolver
+import socks
 
 import encryption
 
@@ -45,6 +48,54 @@ def _env_literal(env: str) -> str:
     if key not in _ENV_LITERALS:
         raise ValueError(f"Unknown ENV value {env!r}; expected one of: dev, stg, prod")
     return _ENV_LITERALS[key]
+
+
+DNS_RESOLVERS: list[tuple[str, str]] = [
+    ("8.8.8.8",         "dns.google"),       # Google
+    ("8.8.4.4",         "dns.google"),       # Google alt
+    ("1.1.1.1",         "one.one.one.one"),  # Cloudflare
+    ("1.0.0.1",         "one.one.one.one"),  # Cloudflare alt
+    ("9.9.9.9",         "dns.quad9.net"),    # Quad9
+    ("149.112.112.112", "dns.quad9.net"),    # Quad9 alt
+]
+
+
+def make_dns_sock(proxy_host: str, proxy_port: int) -> socks.socksocket | None:
+    """
+    Try each known DNS resolver in order through the given SOCKS5 proxy.
+    Send a test query to verify the resolver actually responds before returning.
+    Returns a connected socket on first success, or None if all resolvers fail.
+    """
+    for resolver_ip, _hostname in DNS_RESOLVERS:
+        logger.info("[DNS] Trying resolver %s:53 via SOCKS proxy %s:%d",
+                    resolver_ip, proxy_host, proxy_port)
+        try:
+            sock = socks.socksocket()
+            sock.set_proxy(socks.SOCKS5, proxy_host, proxy_port, rdns=True)
+            sock.settimeout(5)
+            sock.connect((resolver_ip, 53))
+        except socks.ProxyConnectionError as exc:
+            logger.warning("[DNS] SOCKS proxy %s:%d is not reachable: %s", proxy_host, proxy_port, exc)
+            return None
+        except Exception as exc:
+            logger.warning("[DNS] SOCKS connect to resolver %s:53 failed: %s", resolver_ip, exc)
+            continue
+
+        try:
+            q = dns.message.make_query("example.com", dns.rdatatype.TXT)
+            r = dns.query.tcp(q, resolver_ip, sock=sock)
+            if r.rcode() == dns.rcode.NOERROR:
+                logger.info("[DNS] Resolver %s:53 OK", resolver_ip)
+                return sock
+            logger.warning("[DNS] Resolver %s:53 rcode=%s", resolver_ip,
+                           dns.rcode.to_text(r.rcode()))
+        except Exception as exc:
+            logger.warning("[DNS] Test query to %s:53 failed: %s", resolver_ip, exc)
+
+        sock.close()
+
+    logger.error("[DNS] All resolvers failed via SOCKS proxy %s:%d", proxy_host, proxy_port)
+    return None
 
 
 def _lookup_txt(
