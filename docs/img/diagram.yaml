@@ -1,161 +1,237 @@
 diagram:
   id: proxy_resolver
-  width: 1920
-  height: 1080
+  width: 1200
+  height: 500
 
   defaults:
-    font_family: Calibri
+    font_family: "Aptos, Aptos_MSFontService, sans-serif"
     font_size: 14
     fill: "#ffffff"
-    stroke: "#4a4a4a"
+    stroke: "#000000"
     stroke_width: 2
     corner_radius: 6
 
+  background:
+  - id: background
+    type: rectangle
+    x: 0.0
+    y: 0.0
+    width: 1400.0
+    height: 600.0
+    style:
+      fill: '#ffffff'
+      stroke: none
+
   groups:
+  - id: proxy_provider
+    label: proxy provider
+    x: 16.42
+    y: 12.42
+    width: 657.94
+    height: 82.72
+    children: [proxy_urls, proxy_servers]
+    style:
+      fill: "#ffffff"
+      stroke: "#000000"
+
+  - id: consumer_network
+    label: consumer network
+    x: 827.89
+    y: 177.19
+    width: 321.34
+    height: 294.03
+    style:
+      fill: "#ffffff"
+      stroke: "#000000"
+
+  - id: censoring_network
+    label: censoring network
+    x: 716.23
+    y: 12.66
+    width: 447.72
+    height: 471.78
+    style:
+      fill: none
+      stroke: "#000000"
+
   - id: payload
     label: payload
-    x: 460
-    y: 290
-    width: 190
-    height: 90
+    x: 25.27
+    y: 177.5
+    width: 170.44
+    height: 68.38
     children: [json_config_payload]
     style:
-      fill: "#fffef0"
+      fill: "#ffffcc"
       stroke: "#000000"
 
   - id: s3_bucket
     label: S3 bucket
-    x: 460
-    y: 450
-    width: 190
-    height: 90
+    x: 253.34
+    y: 210.5
+    width: 171.21
+    height: 89.94
     children: [json_config_s3]
     style:
-      fill: "#fffef0"
+      fill: "#ffffcc"
       stroke: "#000000"
 
   - id: dns_txt_records
     label: DNS TXT records
-    x: 460
-    y: 614
-    width: 190
-    height: 90
+    x: 253.3
+    y: 310.62
+    width: 171.31
+    height: 89.95
     children: [json_config_dns]
     style:
-      fill: "#fffef0"
+      fill: "#ffffcc"
       stroke: "#000000"
 
   - id: sing_box
     label: sing-box
-    x: 866
-    y: 310
-    width: 190
-    height: 350
+    x: 842.84
+    y: 228.96
+    width: 137.9
+    height: 225.53
     children: [http_proxy, socks_proxy, json_config_singbox]
     style:
-      fill: "#fffef0"
+      fill: "#ffffcc"
       stroke: "#000000"
 
   shapes:
+
   - id: config_generator
     type: rectangle
     label: config generator
-    x: 60.0
-    y: 470.0
-    width: 220.0
-    height: 60.0
+    x: 18.93
+    y: 142.29
+    width: 183.12
+    height: 35.21
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: proxy_urls
     type: rectangle
     label: proxy URLs
-    x: 80.0
-    y: 188.0
-    width: 160.0
-    height: 50.0
+    x: 46.23
+    y: 32.28
+    width: 128.52
+    height: 43.0
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
+  - id: proxy_servers
+    type: rectangle
+    label: proxy servers
+    x: 496.56
+    y: 18.06
+    width: 141.97
+    height: 69.33
+
+    style:
+      fill: '#ffffff'
+      stroke: '#000000'
+  - id: traffic_gateway
+    type: rectangle
+    label: gateway
+    x: 716.04
+    y: 261.81
+    width: 91.5
+    height: 83.68
+
+    style:
+      fill: '#ffffff'
+      stroke: '#000000'
   - id: consumer
     type: rectangle
     label: consumer
-    x: 1228.0
-    y: 455.0
-    width: 180.0
-    height: 60.0
+    x: 1019.38
+    y: 286.7
+    width: 108.79
+    height: 44.56
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: json_config_payload
     type: rectangle
     label: json config
-    x: 480.0
-    y: 320.0
-    width: 150.0
-    height: 50.0
+    x: 49.49
+    y: 201.35
+    width: 121.99
+    height: 39.99
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: json_config_s3
     type: rectangle
     label: json config
-    x: 480.0
-    y: 480.0
-    width: 150.0
-    height: 50.0
+    x: 277.95
+    y: 242.23
+    width: 121.99
+    height: 39.99
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: json_config_dns
     type: rectangle
     label: json config
-    x: 480.0
-    y: 644.0
-    width: 150.0
-    height: 50.0
+    x: 277.95
+    y: 343.42
+    width: 121.99
+    height: 39.99
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: http_proxy
     type: rectangle
     label: http proxy
-    x: 886.0
-    y: 425.62
-    width: 150.0
+    x: 852.59
+    y: 261.6
+    width: 118.4
     height: 50.0
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: socks_proxy
     type: rectangle
     label: socks proxy
-    x: 886.0
-    y: 475.62
-    width: 150.0
+    x: 852.59
+    y: 311.6
+    width: 118.4
     height: 50.0
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
   - id: json_config_singbox
     type: rectangle
     label: json config
-    x: 886.0
-    y: 590.0
-    width: 150.0
+    x: 852.79
+    y: 391.98
+    width: 118.0
     height: 50.0
 
     style:
       fill: '#ffffff'
-      stroke: '#4a4a4a'
+      stroke: '#000000'
+  - id: blocked_website
+    type: rectangle
+    label: blocked website
+    x: 450.06
+    y: 420.0
+    width: 167.44
+    height: 44.0
+
+    style:
+      fill: '#ffffff'
+      stroke: '#000000'
   connectors:
   - id: conn_proxy_urls_to_config
     from: proxy_urls
@@ -163,10 +239,10 @@ diagram:
     from_anchor: bottom
     to_anchor: top
     waypoints:
-    - x: 126.44
-      y: 351.9
+    - x: 84.49
+      y: 107.87
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
@@ -177,43 +253,31 @@ diagram:
     from_anchor: top
     to_anchor: bottom
     waypoints:
-    - x: 208.65
-      y: 340.68
+    - x: 132.05
+      y: 104.66
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
 
-  - id: conn_consumer_to_config
+  - id: conn_consumer_to_config_direct
     from: consumer
     to: config_generator
     from_anchor: top
     to_anchor: top
     waypoints:
-    - x: 963.2
-      y: 429.86
-    - x: 778.59
-      y: 366.55
-    - x: 562.58
-      y: 262.44
+    - x: 910.32
+      y: 266.11
+    - x: 733.24
+      y: 267.34
+    - x: 495.11
+      y: 186.53
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
-
-  - id: conn_config_to_json_payload
-    from: config_generator
-    to: json_config_payload
-    from_anchor: right
-    to_anchor: left
-    waypoints: []
-    style:
-      stroke: "#4a4a4a"
-      stroke_width: 2
-      arrow_end: true
-      curved: false
 
   - id: conn_config_to_json_s3
     from: config_generator
@@ -222,7 +286,7 @@ diagram:
     to_anchor: left
     waypoints: []
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: false
@@ -234,49 +298,89 @@ diagram:
     to_anchor: left
     waypoints: []
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: false
 
-  - id: conn_json_payload_to_consumer
+  - id: conn_json_payload_to_consumer_direct
     from: json_config_payload
     to: consumer
     from_anchor: right
     to_anchor: left
     waypoints:
-    - x: 967.84
-      y: 438.03
+    - x: 470.14
+      y: 197.87
+    - x: 745.29
+      y: 274.5
+    - x: 908.05
+      y: 270.51
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
 
-  - id: conn_json_s3_to_consumer
+  - id: conn_json_s3_to_consumer_direct
     from: json_config_s3
     to: consumer
     from_anchor: right
     to_anchor: left
     waypoints:
-    - x: 954.79
-      y: 469.81
+    - x: 759.49
+      y: 290.03
+    - x: 906.72
+      y: 303.21
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
 
-  - id: conn_json_dns_to_consumer
+  - id: conn_json_dns_to_consumer_direct
     from: json_config_dns
     to: consumer
     from_anchor: right
     to_anchor: left
     waypoints:
-    - x: 952.77
-      y: 513.32
+    - x: 760.02
+      y: 337.04
+    - x: 907.25
+      y: 322.74
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_consumer_to_json_s3_direct
+    from: consumer
+    to: json_config_s3
+    from_anchor: left
+    to_anchor: right
+    waypoints:
+    - x: 907.57
+      y: 297.51
+    - x: 755.44
+      y: 283.28
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_consumer_to_json_dns_direct
+    from: consumer
+    to: json_config_dns
+    from_anchor: left
+    to_anchor: right
+    waypoints:
+    - x: 907.88
+      y: 316.82
+    - x: 760.7
+      y: 327.98
+    style:
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: true
@@ -288,7 +392,175 @@ diagram:
     to_anchor: right
     waypoints: []
     style:
-      stroke: "#4a4a4a"
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: false
+
+  - id: conn_consumer_to_blocked_website_direct
+    from: consumer
+    to: blocked_website
+    from_anchor: bottom
+    to_anchor: right
+    waypoints:
+    - x: 763.39
+      y: 341.63
+    style:
+      stroke: "#ff0000"
+      stroke_width: 2
+      arrow_end: true
+      curved: false
+
+  - id: conn_consumer_to_proxy_urls
+    from: consumer
+    to: proxy_urls
+    from_anchor: top
+    to_anchor: right
+    waypoints:
+    - x: 755.26
+      y: 271.24
+    style:
+      stroke: "#ffaa00"
+      stroke_width: 2
+      arrow_end: true
+      curved: false
+
+  - id: conn_consumer_to_blocked_website_through_proxy
+    from: consumer
+    to: blocked_website
+    from_anchor: bottom
+    to_anchor: top
+    waypoints:
+    - x: 757.64
+      y: 278.22
+    - x: 647.79
+      y: 230.93
+    - x: 554.86
+      y: 72.15
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: false
+
+  - id: conn_consumer_to_config_through_proxy
+    from: consumer
+    to: config_generator
+    from_anchor: top
+    to_anchor: top
+    waypoints:
+    - x: 910.54
+      y: 266.69
+    - x: 733.46
+      y: 267.93
+    - x: 566.86
+      y: 63.17
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_consumer_to_json_s3_through_proxy
+    from: consumer
+    to: json_config_s3
+    from_anchor: left
+    to_anchor: right
+    waypoints:
+    - x: 907.79
+      y: 298.1
+    - x: 755.66
+      y: 283.87
+    - x: 567.69
+      y: 64.99
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_consumer_to_json_dns_through_proxy
+    from: consumer
+    to: json_config_dns
+    from_anchor: left
+    to_anchor: right
+    waypoints:
+    - x: 908.1
+      y: 317.4
+    - x: 760.92
+      y: 328.57
+    - x: 564.68
+      y: 64.8
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_json_payload_to_consumer_through_proxy
+    from: json_config_payload
+    to: consumer
+    from_anchor: right
+    to_anchor: left
+    waypoints:
+    - x: 563.7
+      y: 74.72
+    - x: 737.73
+      y: 275.09
+    - x: 908.27
+      y: 271.1
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_json_s3_to_consumer_through_proxy
+    from: json_config_s3
+    to: consumer
+    from_anchor: right
+    to_anchor: left
+    waypoints:
+    - x: 568.5
+      y: 74.96
+    - x: 733.55
+      y: 287.78
+    - x: 906.94
+      y: 303.8
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_json_dns_to_consumer_through_proxy
+    from: json_config_dns
+    to: consumer
+    from_anchor: right
+    to_anchor: left
+    waypoints:
+    - x: 567.55
+      y: 76.38
+    - x: 744.68
+      y: 336.22
+    - x: 907.47
+      y: 323.32
+    style:
+      stroke: "#000000"
+      stroke_width: 2
+      arrow_end: true
+      curved: true
+
+  - id: conn_proxy_urls_to_consumer
+    from: proxy_urls
+    to: consumer
+    from_anchor: right
+    to_anchor: top
+    waypoints:
+    - x: 731.76
+      y: 278.74
+    style:
+      stroke: "#000000"
       stroke_width: 2
       arrow_end: true
       curved: false

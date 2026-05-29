@@ -1,51 +1,783 @@
-<?xml version='1.0' encoding='UTF-8'?>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!-- generated-by: generate.py | source: diagram.yaml | do-not-edit-ids -->
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd" width="1920" height="1080" viewBox="0 0 1920 1080" version="1.1">
-  <defs>
-    <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
-      <polygon points="0 0, 10 3.5, 0 7" fill="#4a4a4a"/>
+
+<svg
+   width="1200"
+   height="500"
+   viewBox="0 0 1200 500"
+   version="1.1"
+   id="svg71"
+   sodipodi:docname="diagram.svg"
+   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview73"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     showgrid="false"
+     inkscape:zoom="0.5"
+     inkscape:cx="444"
+     inkscape:cy="262"
+     inkscape:window-width="1920"
+     inkscape:window-height="974"
+     inkscape:window-x="-11"
+     inkscape:window-y="-11"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg71" />
+  <defs
+     id="defs32">
+    <marker
+       id="arrowhead_conn_proxy_urls_to_config"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon2" />
+    </marker>
+    <marker
+       id="arrowhead_conn_config_to_proxy_urls"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon5" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_config"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon8" />
+    </marker>
+    <marker
+       id="arrowhead_conn_config_to_json_payload"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon11" />
+    </marker>
+    <marker
+       id="arrowhead_conn_config_to_json_s3"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon14" />
+    </marker>
+    <marker
+       id="arrowhead_conn_config_to_json_dns"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon17" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_payload_to_consumer"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon20" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_s3_to_consumer"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon23" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_dns_to_consumer"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon26" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_singbox_config"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon29" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_s3"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon24" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_dns"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon27" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_blocked_website_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#ff0000"
+         id="polygon28" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_proxy_urls"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#ffaa00"
+         id="polygon31" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_blocked_website_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon34" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_config_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon45" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_payload_to_consumer_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon48" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_s3_to_consumer_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon51" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_dns_to_consumer_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon54" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_s3_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon57" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_dns_direct"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon60" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_config_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon63" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_s3_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon66" />
+    </marker>
+    <marker
+       id="arrowhead_conn_consumer_to_json_dns_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon69" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_payload_to_consumer_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon72" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_s3_to_consumer_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon75" />
+    </marker>
+    <marker
+       id="arrowhead_conn_json_dns_to_consumer_through_proxy"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon78" />
+    </marker>
+    <marker
+       id="arrowhead_conn_proxy_urls_to_consumer"
+       markerWidth="10"
+       markerHeight="7"
+       refX="10"
+       refY="3.5"
+       orient="auto">
+      <polygon
+         points="0 0, 10 3.5, 0 7"
+         fill="#000000"
+         id="polygon58" />
     </marker>
   </defs>
-  <g id="_groups_layer">
-    <rect id="payload" x="460.00" y="290.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
-    <text id="payload_lbl" x="468.00" y="306.00" style="font-family:Calibri;font-size:14px;fill:#000000;">payload</text>
-    <rect id="s3_bucket" x="460.00" y="450.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
-    <text id="s3_bucket_lbl" x="468.00" y="466.00" style="font-family:Calibri;font-size:14px;fill:#000000;">S3 bucket</text>
-    <rect id="dns_txt_records" x="460.00" y="614.00" width="190.00" height="90.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
-    <text id="dns_txt_records_lbl" x="468.00" y="630.00" style="font-family:Calibri;font-size:14px;fill:#000000;">DNS TXT records</text>
-    <rect id="sing_box" x="866.00" y="310.00" width="190.00" height="350.00" style="fill:#fffef0;stroke:#000000;stroke-width:2"/>
-    <text id="sing_box_lbl" x="874.00" y="326.00" style="font-family:Calibri;font-size:14px;fill:#000000;">sing-box</text>
-  </g>
-  <g id="_shapes_layer">
-    <rect id="config_generator" x="60.00" y="470.00" width="220.00" height="60.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="config_generator_lbl" x="170.00" y="500.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">config generator</text>
-    <rect id="proxy_urls" x="80.00" y="188.00" width="160.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="proxy_urls_lbl" x="160.00" y="213.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">proxy URLs</text>
-    <rect id="consumer" x="1228.00" y="455.00" width="180.00" height="60.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="consumer_lbl" x="1318.00" y="485.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">consumer</text>
-    <rect id="json_config_payload" x="480.00" y="320.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="json_config_payload_lbl" x="555.00" y="345.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
-    <rect id="json_config_s3" x="480.00" y="480.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="json_config_s3_lbl" x="555.00" y="505.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
-    <rect id="json_config_dns" x="480.00" y="644.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="json_config_dns_lbl" x="555.00" y="669.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
-    <rect id="http_proxy" x="886.00" y="425.62" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="http_proxy_lbl" x="961.00" y="450.62" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">http proxy</text>
-    <rect id="socks_proxy" x="886.00" y="475.62" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="socks_proxy_lbl" x="961.00" y="500.62" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">socks proxy</text>
-    <rect id="json_config_singbox" x="886.00" y="590.00" width="150.00" height="50.00" rx="6" ry="6" style="fill:#ffffff;stroke:#4a4a4a;stroke-width:2"/>
-    <text id="json_config_singbox_lbl" x="961.00" y="615.00" text-anchor="middle" dominant-baseline="central" style="font-family:Calibri;font-size:14px;fill:#4a4a4a;">json config</text>
-  </g>
-  <g id="_connectors_layer">
-    <path xmlns:ns0="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_proxy_urls_to_config" d="m 167.01299,239.4026 c -36.67,56.67 -42.58115,67.93499 -40.57143,112.49351 C 128.45128,396.45462 130,413.33 170,470" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns0:nodetypes="czc"/>
-    <path xmlns:ns1="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_proxy_urls" d="m 170,470 c 40,-56.67 40.71541,-95.47156 38.64935,-129.32467 -2.06606,-33.85311 1.69364,-44.60273 -41.63636,-101.27273" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns1:nodetypes="czc"/>
-    <path xmlns:ns2="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_consumer_to_config" d="M 1228,455 C 1180.2724,452.68259 1056.637,426.80296 963.19732,429.86126 896.17892,432.05479 841.33425,413.96943 778.58941,366.545 715.84457,319.12057 670.22725,264.8971 562.576,262.43674 454.92475,259.97638 307.67278,310.97609 280,470" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns2:nodetypes="csszc"/>
-    <path xmlns:ns3="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_payload" d="M 280,500 C 319.82599,466.11461 371.15513,374.71348 480,360" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns3:nodetypes="cc"/>
-    <path xmlns:ns4="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_s3" d="m 280,500 c 48.77288,16.89169 130.77708,15.88959 200,20" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns4:nodetypes="cc"/>
-    <path xmlns:ns5="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_config_to_json_dns" d="m 280,500 c 51.32914,75.39273 132.05521,169.95738 200,184" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns5:nodetypes="cc"/>
-    <path xmlns:ns6="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_payload_to_consumer" d="m 630,360 c 198.33,58.33 206.40083,80.36158 337.8354,78.0309 131.4346,-2.33067 168.3177,31.78941 258.2474,31.0285" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns6:nodetypes="czc"/>
-    <path xmlns:ns7="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_s3_to_consumer" d="m 630,520 c 198.33,-43.33 208.08482,-51.66153 324.7931,-50.19355 116.7083,1.46797 151.7549,5.8686 272.3718,12.63729" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns7:nodetypes="czc"/>
-    <path xmlns:ns8="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_json_dns_to_consumer" d="M 630,684 C 786.1518,560.82685 829.226,516.61559 952.76813,513.32209 1076.3103,510.02859 1116.33,516.67 1228,515" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns8:nodetypes="czc"/>
-    <path xmlns:ns9="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" id="conn_consumer_to_singbox_config" d="M 1312.7994,513.1188 C 1275.4924,557.96879 1124.4321,621.99069 1036,640" style="fill:none;stroke:#4a4a4a;stroke-width:2" marker-end="url(#arrowhead)" ns9:nodetypes="cc"/>
-  </g>
+  <rect
+     id="background"
+     x="0.00"
+     y="0.00"
+     width="1400.00"
+     height="600.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:none;stroke-width:2"
+     inkscape:label="background" />
+  <rect
+     id="proxy_provider"
+     x="16.42"
+     y="12.42"
+     width="657.94"
+     height="82.72"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none" />
+  <text
+     id="proxy_provider_lbl"
+     x="275.9787"
+     y="32"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">proxy provider</text>
+  <rect
+     id="consumer_network"
+     x="827.89"
+     y="177.19"
+     width="321.34"
+     height="294.03"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="consumer_network_lbl"
+     x="930"
+     y="200"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">consumer network</text>
+  <rect
+     id="censoring_network"
+     x="716.23"
+     y="12.66"
+     width="447.72"
+     height="471.78"
+     style="fill:none;stroke:#000000;stroke-width:2" />
+  <text
+     id="censoring_network_lbl"
+     x="724"
+     y="31.89974"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">censoring network</text>
+  <rect
+     id="payload"
+     x="25.27"
+     y="177.50"
+     width="170.44"
+     height="68.38"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;fill-opacity:1" />
+  <text
+     id="payload_lbl"
+     x="73.972351"
+     y="193.68819"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">payload</text>
+  <rect
+     id="s3_bucket"
+     x="253.34"
+     y="210.50"
+     width="171.21"
+     height="89.94"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;fill-opacity:1" />
+  <text
+     id="s3_bucket_lbl"
+     x="291.68088"
+     y="230.56561"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">S3 bucket</text>
+  <rect
+     id="dns_txt_records"
+     x="253.30"
+     y="310.62"
+     width="171.31"
+     height="89.95"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;fill-opacity:1" />
+  <text
+     id="dns_txt_records_lbl"
+     x="258.67691"
+     y="330.56558"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">DNS TXT records</text>
+  <rect
+     id="sing_box"
+     x="842.84"
+     y="228.96"
+     width="137.90"
+     height="225.53"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;fill-opacity:1" />
+  <text
+     id="sing_box_lbl"
+     x="871.2655"
+     y="249.98"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">sing-box</text>
+  <rect
+     id="config_generator"
+     x="18.93"
+     y="142.29"
+     width="183.12"
+     height="35.21"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none" />
+  <text
+     id="config_generator_lbl"
+     x="109.97502"
+     y="159.98001"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">config generator</text>
+  <rect
+     id="proxy_urls"
+     x="46.23"
+     y="32.28"
+     width="128.52"
+     height="43.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none" />
+  <text
+     id="proxy_urls_lbl"
+     x="110.02971"
+     y="53.324703"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">proxy URLs</text>
+  <rect
+     id="proxy_servers"
+     x="496.56"
+     y="18.06"
+     width="141.97"
+     height="69.33"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="proxy_servers_lbl"
+     x="566.83997"
+     y="51.770664"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">proxy servers</text>
+  <rect
+     id="traffic_gateway"
+     x="716.04"
+     y="261.81"
+     width="91.50"
+     height="83.68"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="traffic_gateway_lbl"
+     x="761.30219"
+     y="302.16071"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">gateway</text>
+  <rect
+     id="consumer"
+     x="1019.38"
+     y="286.70"
+     width="108.79"
+     height="44.56"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="consumer_lbl"
+     x="1074.84"
+     y="308.98001"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">consumer</text>
+  <rect
+     id="json_config_payload"
+     x="49.49"
+     y="201.35"
+     width="121.99"
+     height="39.99"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="json_config_payload_lbl"
+     x="111.61565"
+     y="220.59467"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">json config</text>
+  <rect
+     id="json_config_s3"
+     x="277.95"
+     y="242.23"
+     width="121.99"
+     height="39.99"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="json_config_s3_lbl"
+     x="340.07483"
+     y="263.47208"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">json config</text>
+  <rect
+     id="json_config_dns"
+     x="277.95"
+     y="343.42"
+     width="121.99"
+     height="39.99"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="json_config_dns_lbl"
+     x="340.07483"
+     y="363.47208"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">json config</text>
+  <rect
+     id="http_proxy"
+     x="852.59"
+     y="261.60"
+     width="118.40"
+     height="50.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="http_proxy_lbl"
+     x="911.22394"
+     y="286.60001"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">http proxy</text>
+  <rect
+     id="socks_proxy"
+     x="852.59"
+     y="311.60"
+     width="118.40"
+     height="50.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="socks_proxy_lbl"
+     x="911.56573"
+     y="336.60001"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">socks proxy</text>
+  <rect
+     id="json_config_singbox"
+     x="852.79"
+     y="391.98"
+     width="118.00"
+     height="50.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="json_config_singbox_lbl"
+     x="912.91467"
+     y="416.98001"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">json config</text>
+  <rect
+     id="blocked_website"
+     x="450.06"
+     y="420.00"
+     width="167.44"
+     height="44.00"
+     rx="6"
+     ry="6"
+     style="fill:#ffffff;stroke:#000000;stroke-width:2" />
+  <text
+     id="blocked_website_lbl"
+     x="535"
+     y="442"
+     text-anchor="middle"
+     dominant-baseline="central"
+     style="font-size:18.6667px;font-family:Aptos, Aptos_MSFontService, sans-serif;fill:#000000">blocked website</text>
+  <path
+     id="conn_proxy_urls_to_config"
+     d="M 107.96396,75.618076 C 86.747903,91.867289 83.327904,95.097341 84.490663,107.87378 c 1.162758,12.77643 2.058796,17.61519 25.201487,33.86439"
+     style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none"
+     marker-end="url(#arrowhead_conn_proxy_urls_to_config)" />
+  <path
+     id="conn_config_to_proxy_urls"
+     d="m 109.69215,141.73817 c 23.14269,-16.2492 23.55661,-27.37493 22.36125,-37.08176 -1.19535,-9.706848 0.97989,-12.789121 -24.08944,-29.038334"
+     style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none"
+     marker-end="url(#arrowhead_conn_config_to_proxy_urls)" />
+  <path
+     id="conn_consumer_to_config_direct"
+     d="M 1019.3838,286.69882 C 1006.8235,270.69088 947.0951,266.69875 910.32441,266.1082 873.55372,265.51766 780.31577,265.92755 733.24353,267.34127 686.17129,268.75499 556.32346,214.85214 495.11273,186.52501 433.902,158.19788 306.39081,147.92164 202.29999,160.54001"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_config_direct)"
+     sodipodi:nodetypes="czzzc" />
+  <path
+     id="conn_config_to_json_s3"
+     d="m 202.16639,168.1084 c 21.57559,-6.741 35.02312,89.01625 75.81248,93.18656"
+     style="fill:none;stroke:#000000;stroke-width:2;stroke-miterlimit:4;stroke-dasharray:none"
+     marker-end="url(#arrowhead_conn_config_to_json_s3)"
+     sodipodi:nodetypes="cc" />
+  <path
+     id="conn_config_to_json_dns"
+     d="m 200.81255,175.46707 c 19.36194,39.4542 38.62056,174.09392 77.22846,187.45429"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_config_to_json_dns)"
+     sodipodi:nodetypes="cc" />
+  <path
+     id="conn_json_payload_to_consumer_direct"
+     d="m 171.485,201.35001 c 66.03822,-14.99186 202.32642,-37.07607 298.65255,-3.47586 98.54957,34.37578 207.77635,77.79398 275.15082,76.62864 67.37449,-1.16534 122.11791,-4.58838 162.75758,-3.988 42.73398,0.63133 84.7452,9.23705 111.75205,24.7665"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_payload_to_consumer_direct)"
+     sodipodi:nodetypes="csssc" />
+  <path
+     id="conn_json_s3_to_consumer_direct"
+     d="m 400.99626,269.05506 c 63.08,-10.33 299.3462,21.58003 358.49285,20.97118 29.57333,-0.30443 104.37123,13.79324 147.23219,13.18706 40.39747,-0.57133 68.32616,-1.28114 112.3711,9.52783"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_s3_to_consumer_direct)"
+     sodipodi:nodetypes="cssc" />
+  <path
+     id="conn_json_dns_to_consumer_direct"
+     d="m 400.28916,366.71431 c 139.41607,-54.98994 272.85153,-28.30567 359.7293,-29.66947 61.78543,-0.9699 111.79074,-13.31202 147.22696,-14.3067 35.43623,-0.99469 80.69855,6.52963 112.13838,8.52306"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_dns_to_consumer_direct)"
+     sodipodi:nodetypes="cssc" />
+  <path
+     id="conn_consumer_to_singbox_config"
+     d="m 1072.4851,332.12825 c -16.807,53.84999 -33.212,73.44548 -102.14405,84.45479"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_singbox_config)"
+     sodipodi:nodetypes="cc" />
+  <path
+     id="conn_consumer_to_json_s3_direct"
+     d="m 1019.2996,302.37359 c -45.53504,-5.995 -71.40883,-6.26714 -111.73398,-4.86013 -40.56237,1.4153 -95.45523,-14.95224 -152.12665,-14.23061 -113.34279,1.44326 -246.88982,-46.12004 -355.14982,-27.46004"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_json_s3_direct)"
+     sodipodi:nodetypes="cssc" />
+  <path
+     id="conn_consumer_to_json_dns_direct"
+     d="m 1019.2492,320.0724 c -45.87001,1.505 -72.68716,-3.37413 -111.36621,-3.25684 -38.37165,0.11636 -87.80577,12.30207 -147.18219,11.16535 -118.75287,-2.27344 -252.46809,-29.88949 -360.05809,28.44051"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_json_dns_direct)"
+     sodipodi:nodetypes="cssc" />
+  <path
+     id="conn_consumer_to_config_through_proxy"
+     d="M 1019.6037,287.28453 C 1007.0434,271.27659 947.31505,267.28446 910.54436,266.69391 873.77367,266.10337 780.53572,266.51326 733.46348,267.92698 686.39124,269.3407 621.54341,62.852064 566.86301,63.166176 512.18261,63.480289 306.61076,148.50735 202.51994,161.12572"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_config_through_proxy)"
+     sodipodi:nodetypes="czzzc" />
+  <path
+     id="conn_json_payload_to_consumer_through_proxy"
+     d="M 171.70495,201.93572 C 237.74317,186.94386 488.44276,77.403484 563.6956,74.716173 614.77512,72.892102 670.35568,276.25384 737.73015,275.0885 c 67.37449,-1.16534 129.89608,-4.58838 170.53575,-3.988 42.73398,0.63133 84.7452,9.23705 111.752,24.7665"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_payload_to_consumer_through_proxy)"
+     sodipodi:nodetypes="csssc" />
+  <path
+     id="conn_json_s3_to_consumer_through_proxy"
+     d="m 401.21621,269.64077 c 35.78264,-12.23607 130.2845,-194.024081 167.2864,-194.685273 37.0019,-0.661191 135.47017,213.132453 165.0435,212.828023 29.57333,-0.30443 130.53418,16.62167 173.39514,16.01549 40.39747,-0.57133 68.32616,-1.28114 112.37105,9.52783"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_s3_to_consumer_through_proxy)"
+     sodipodi:nodetypes="czssc" />
+  <path
+     id="conn_json_dns_to_consumer_through_proxy"
+     d="m 400.50911,367.30002 c 69.70803,-27.49497 105.39728,-290.180901 167.0396,-290.917195 31.24001,-0.37315 133.69447,260.515415 177.13335,259.833515 61.78543,-0.9699 127.34709,-11.89781 162.78331,-12.89249 35.43623,-0.99469 80.69855,6.52963 112.13833,8.52306"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_json_dns_to_consumer_through_proxy)"
+     sodipodi:nodetypes="csssc" />
+  <path
+     id="conn_consumer_to_json_s3_through_proxy"
+     d="m 1019.5195,302.9593 c -45.53499,-5.995 -71.40878,-6.26714 -111.73393,-4.86013 -40.56237,1.4153 -95.45523,-14.95224 -152.12665,-14.23061 C 698.98752,284.59019 615.34476,65.170786 567.69268,64.985257 505.8904,64.744635 435.54722,225.86532 400.5091,256.40852"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_json_s3_through_proxy)"
+     sodipodi:nodetypes="csssc" />
+  <path
+     id="conn_consumer_to_json_dns_through_proxy"
+     d="m 1019.4692,320.65811 c -45.87006,1.505 -72.68721,-3.37413 -111.36626,-3.25684 -38.37165,0.11636 -87.80577,12.30207 -147.18219,11.16535 C 701.54431,327.4299 626.40647,64.691982 564.68481,64.795032 502.96314,64.898092 454.65766,327.84213 400.86266,357.00713"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_json_dns_through_proxy)"
+     sodipodi:nodetypes="csssc" />
+  <path
+     id="conn_consumer_to_blocked_website_direct"
+     d="m 1019.9563,324.84537 c 0,0 -143.98018,18.33444 -256.5663,16.78463 C 650.80388,340.08019 565,420 565,420"
+     style="display:inline;fill:none;stroke:#ff0000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_blocked_website_direct)"
+     sodipodi:nodetypes="czc" />
+  <path
+     id="conn_consumer_to_proxy_urls"
+     d="m 1019.5648,291.05988 c 0,0 -173.96147,-24.49988 -264.2998,-19.81988 C 664.92667,275.92 174.75,53.78 174.75,53.78"
+     style="display:inline;fill:none;stroke:#ffaa00;stroke-width:2;stroke-opacity:1"
+     marker-end="url(#arrowhead_conn_consumer_to_proxy_urls)"
+     sodipodi:nodetypes="czc" />
+  <path
+     id="conn_consumer_to_blocked_website_through_proxy"
+     d="M 1019.1228,298.30773 C 947.87033,291.04738 824.46034,276.55248 757.64119,278.22274 721.9407,279.11514 679.92229,277.39116 647.79374,230.92502 610.98389,177.68851 609.55654,71.615934 554.85911,72.151997 500.16168,72.688059 537.00714,264.64541 533.93934,419.64645"
+     style="display:inline;fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_consumer_to_blocked_website_through_proxy)"
+     sodipodi:nodetypes="csszc" />
+  <path
+     id="conn_proxy_urls_to_consumer"
+     d="m 175.25,70.28 c 158.33833,52.32 454.46049,209.86655 556.515,208.46 102.05451,-1.40655 178.01947,8.24773 287.3578,19.56773"
+     style="fill:none;stroke:#000000;stroke-width:2"
+     marker-end="url(#arrowhead_conn_proxy_urls_to_consumer)"
+     sodipodi:nodetypes="czc" />
 </svg>
