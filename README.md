@@ -156,5 +156,5 @@ If the socks proxy is operational, the consumer sends next requests to the DNS h
   - the second-level domain change would involve Route53 changes and would take more time, but ultimately the whole hostname is flexible and could be rotated.  
 
 ## This repository is a mirror
-This repository is a partial mirror of a private repository, excluding metadata (requirements) and tooling for tests.  
+This repository is a partial mirror of a private repository, excluding metadata (requirements) and tooling for tests, created using [git-mirror-sync](https://github.com/olga-terekhova/git-mirror-sync).  
 It is provided as-is for demonstration purposes and can be overwritten by future syncs. The commit history should not be expected to be stable.  
