@@ -54,6 +54,7 @@ FROM python:3.12-slim AS dev
 RUN apt-get update && apt-get install -y --no-install-recommends \
     # Convenience tools inside the container
     curl \
+    dnsutils \
     wget \
     git \
     ca-certificates \
