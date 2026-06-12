@@ -3,7 +3,17 @@
     "level": "info",
     "timestamp": true
   },
-  "dns": {"strategy": "ipv4_only"}
+  "dns": {
+    "servers": [
+      {
+        "tag": "cloudflare",
+        "type": "udp",
+        "server": "1.1.1.1",
+        "detour": "main-proxy"
+      }
+    ],
+    "strategy": "ipv4_only"
+  }
   ,
   "inbounds": [
     {
@@ -35,15 +45,22 @@
       "type": "socks",
       "listen": "0.0.0.0",
       "listen_port": 2084
+    },
+    {
+      "type": "direct",
+      "tag": "dns-in",
+      "listen": "0.0.0.0",
+      "listen_port": 53,
+      "network": "udp"
     }
   ],
   "route": {
     "rules": [
       { "ip_cidr": ["::/0"], "action": "reject"},
+      { "inbound": ["dns-in"], "action": "hijack-dns"},
       { "inbound": "test-proxy", "outbound": "test-proxy" },
       { "inbound": "external-http", "outbound": "direct" },
       { "inbound": "external-socks", "outbound": "direct" }
-      
     ],
     "final": "main-proxy",
     "auto_detect_interface": true
