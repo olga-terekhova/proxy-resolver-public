@@ -3,7 +3,7 @@
     "level": "info",
     "timestamp": true
   },
-  "dns": {}
+  "dns": {"strategy": "ipv4_only"}
   ,
   "inbounds": [
     {
@@ -39,9 +39,11 @@
   ],
   "route": {
     "rules": [
+      { "ip_cidr": ["::/0"], "action": "reject"},
       { "inbound": "test-proxy", "outbound": "test-proxy" },
       { "inbound": "external-http", "outbound": "direct" },
       { "inbound": "external-socks", "outbound": "direct" }
+      
     ],
     "final": "main-proxy",
     "auto_detect_interface": true
