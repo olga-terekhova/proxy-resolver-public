@@ -155,7 +155,8 @@ If the socks proxy is operational, the consumer sends next requests to the DNS h
   - the subdomain string can be changed in the code on the config generator and consumer side without Route53 changes;
   - the second-level domain change would involve Route53 changes and would take more time, but ultimately the whole hostname is flexible and could be rotated.  
 
-## Usage Guide
+## Deployment Architecture
+![Deploy Diagram](docs/img/diagram_deploy.png)
 ### Initial Deployment
 #### Prerequisites
 
